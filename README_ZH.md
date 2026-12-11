@@ -34,6 +34,8 @@
 - **声音与桌面弹窗并发触发**：默认仅播放声音；开启 `desktopNotification` 后，音频播放与系统原生桌面弹窗并发拉起，无串行等待延迟，显示工作区名称、本轮耗时与任务摘要。
 - **跨平台零依赖**：纯 Node.js（ESM）编写，支持 Windows、macOS、Linux，无需 `npm install`。
 
+<p align="center"><img src="docs/toast-preview.png" alt="Antigravity Task Chime Windows Toast Notification" width="380" /></p>
+
 ## 快速安装
 
 ### 前置条件
@@ -310,6 +312,9 @@ npm run stage-release
 
 **4. 为什么 Windows 上执行 `--link` 后在插件列表里看不到？**
 Antigravity 在 Windows 下的插件发现机制会跳过目录 Junction，请使用一键安装脚本 `install.ps1`、`node tools/install.mjs --copy` 或解压 Release 压缩包安装。
+
+**5. Windows 下声音正常，为什么没有看到桌面弹窗？**
+请打开 **Windows 设置 → 系统 → 通知**，确认系统通知总开关以及 **Antigravity** / **Windows PowerShell** 通知已开启，并关闭 **勿扰模式（Do Not Disturb）**。可运行 `node <plugin_dir>/scripts/ctl.mjs test complete --toast` 查看实际触发的后端（`winrt` 或 `balloon` 回退）及具体错误原因。
 
 ## 开源协议
 

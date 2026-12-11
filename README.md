@@ -34,6 +34,8 @@ When running long tasks or switching windows, it is easy to miss when an Antigra
 - **Concurrent Sound + Optional Desktop Toasts**: Sound-only by default; when `desktopNotification` is enabled, audio playback and native OS toast notifications launch concurrently so there is no sequential delay.
 - **Cross-Platform & Zero Dependencies**: Pure Node.js (ESM) supporting Windows, macOS, and Linux with no `npm install`.
 
+<p align="center"><img src="docs/toast-preview.png" alt="Antigravity Task Chime Windows Toast Notification" width="380" /></p>
+
 ## Quick Start
 
 ### Prerequisites
@@ -310,6 +312,9 @@ Run `ctl.mjs set bypass error on` and `ctl.mjs set bypass question on` (or set `
 
 **4. Why doesn't `task-chime` appear in Antigravity on Windows when using `--link`?**
 Antigravity's Windows plugin scanner skips directory junctions. Use the one-line installer (`install.ps1`), `node tools/install.mjs --copy`, or extract the Release zip instead.
+
+**5. Sound works on Windows, why didn't the desktop toast banner appear?**
+Check **Windows Settings → System → Notifications** (ensure notifications are enabled globally and for **Antigravity** / **Windows PowerShell**) and confirm **Do Not Disturb** is off. You can test and inspect which backend fired (`winrt` or `balloon` fallback) via `node <plugin_dir>/scripts/ctl.mjs test complete --toast`.
 
 ## License
 

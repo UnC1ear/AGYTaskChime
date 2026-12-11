@@ -4,7 +4,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { checkAudioBackend, playSound } from './lib/audio.mjs';
 import { DEFAULT_CONFIG, loadConfig, resolveSoundPath, saveConfig } from './lib/config.mjs';
-import { checkNotifyBackend, sendDesktopNotification } from './lib/notify.mjs';
+import { checkNotifyBackend, sendDesktopNotificationWithResult } from './lib/notify.mjs';
 import { SOUND_THEMES, getConfigPath, getDataDir, getPluginRoot, getStatePath } from './lib/paths.mjs';
 import { loadState } from './lib/state.mjs';
 
@@ -161,10 +161,19 @@ async function cmdTest(args) {
   }
 
   if (withToast) {
-    const okToast = sendDesktopNotification(`Task Chime — Test (${kindArg})`, 'Notification test from task-chime.', {
-      sync: true,
-    });
-    console.log(okToast ? 'Desktop notification sent.' : 'Desktop notification failed or unsupported.');
+    const toastRes = sendDesktopNotificationWithResult(
+      `Task Chime — Test (${kindArg})`,
+      'Notification test from task-chime.',
+      { sync: true },
+    );
+    if (toastRes.ok) {
+      console.log(`Desktop notification sent (${toastRes.backend}).`);
+      if (process.platform === 'win32') {
+        console.log('Tip: If no banner appeared, check Windows Settings > System > Notifications and Do Not Disturb.');
+      }
+    } else {
+      console.log(`Desktop notification failed: ${toastRes.error}`);
+    }
   }
 }
 

@@ -7,6 +7,7 @@ import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DEFAULT_CONFIG, loadConfig, resolveSoundPath, saveConfig } from '../scripts/lib/config.mjs';
 import { evaluateHookEvent } from '../scripts/lib/logic.mjs';
+import { checkNotifyBackend, sendDesktopNotificationWithResult } from '../scripts/lib/notify.mjs';
 import { SOUND_THEMES, getDataDir, getPluginRoot, normalizeFsPath } from '../scripts/lib/paths.mjs';
 import { createEmptyState, loadState } from '../scripts/lib/state.mjs';
 
@@ -446,4 +447,17 @@ test('paths.mjs normalizes file:// URIs and defaults data dir to antigravity/plu
     if (prevData === undefined) delete process.env.PLUGIN_DATA;
     else process.env.PLUGIN_DATA = prevData;
   }
+});
+
+test('notify.mjs exposes structured backend check and notification result shape', () => {
+  const check = checkNotifyBackend();
+  assert.equal(typeof check.ok, 'boolean');
+  assert.equal(typeof check.backend, 'string');
+  assert.equal(typeof check.hint, 'string');
+
+  const detachedRes = sendDesktopNotificationWithResult('Test Title', 'Test Body', {
+    sync: false,
+    platform: 'nonexistent-os',
+  });
+  assert.deepEqual(detachedRes, { ok: true, backend: 'detached', error: '' });
 });

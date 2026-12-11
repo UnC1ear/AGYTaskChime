@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-11
+
+### Fixed
+- Upgraded Windows desktop toast notifications to `-EncodedCommand`, modern `ToastGeneric` XML with `<audio silent="true"/>`, native `electron.app.Antigravity` AppID priority, `$notifier.Setting` diagnostics, and `NotifyIcon` balloon fallback.
+- Added `sendDesktopNotificationWithResult` and actionable `ctl.mjs test --toast` diagnostics plus Windows notification screenshot & troubleshooting FAQ in READMEs.
+
 ## [1.1.0] - 2026-12-11
 
 ### Added
