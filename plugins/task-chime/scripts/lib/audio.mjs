@@ -1,38 +1,46 @@
 import { spawn, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 
+export function resolveWindowsPowerShell() {
+  const systemRoot = process.env.SystemRoot || 'C:\\Windows';
+  const fullPath = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+  return fs.existsSync(fullPath) ? fullPath : 'powershell.exe';
+}
+
 function buildWindowsCommand(filePath) {
+  const psExe = resolveWindowsPowerShell();
   const ext = path.extname(filePath).toLowerCase();
   if (ext === '.wav') {
+    const script = [
+      "$ErrorActionPreference = 'Stop';",
+      '$p = New-Object System.Media.SoundPlayer $env:TASK_CHIME_SOUND;',
+      '$p.Load();',
+      '$p.PlaySync()',
+    ].join(' ');
     return {
-      cmd: 'powershell.exe',
-      args: [
-        '-NoProfile',
-        '-NonInteractive',
-        '-WindowStyle',
-        'Hidden',
-        '-Command',
-        '(New-Object System.Media.SoundPlayer $env:TASK_CHIME_SOUND).PlaySync()',
-      ],
+      cmd: psExe,
+      args: ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script],
       env: { ...process.env, TASK_CHIME_SOUND: filePath },
     };
   }
 
   // Fallback via WPF MediaPlayer for mp3, m4a, wma, etc.
   const script = [
+    "$ErrorActionPreference = 'Stop';",
     'Add-Type -AssemblyName PresentationCore;',
     '$player = New-Object System.Windows.Media.MediaPlayer;',
     '$player.Open([Uri]$env:TASK_CHIME_SOUND);',
     '$deadline = [DateTime]::UtcNow.AddSeconds(3);',
     'while (-not $player.NaturalDuration.HasTimeSpan -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 50 };',
     '$player.Play();',
-    '$ms = if ($player.NaturalDuration.HasTimeSpan) { [Math]::Min(15000, [int]$player.NaturalDuration.TimeSpan.TotalMilliseconds + 150) } else { 2000 };',
+    '$ms = if ($player.NaturalDuration.HasTimeSpan) { [Math]::Min(12000, [int]$player.NaturalDuration.TimeSpan.TotalMilliseconds + 150) } else { 2000 };',
     'Start-Sleep -Milliseconds $ms;',
     '$player.Close()',
   ].join(' ');
 
   return {
-    cmd: 'powershell.exe',
+    cmd: psExe,
     args: ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script],
     env: { ...process.env, TASK_CHIME_SOUND: filePath },
   };
@@ -65,33 +73,39 @@ function spawnDetached(spec) {
     // Ignore playback errors so hook execution never fails
   });
   child.unref();
-  return true;
+  return { ok: true, error: '', durationMs: 0 };
 }
 
 /**
- * Plays an audio file asynchronously (detached) by default, or synchronously when `sync` is true.
+ * Plays an audio file and returns diagnostic result `{ ok, error, durationMs }`.
+ * Synchronous by default so hook runners do not kill child audio processes on exit.
  */
-export function playSound(filePath, { sync = false, platform = process.platform } = {}) {
-  if (!filePath) return false;
+export function playSoundWithResult(filePath, { sync = true, platform = process.platform } = {}) {
+  if (!filePath) {
+    return { ok: false, error: 'Missing sound file path', durationMs: 0 };
+  }
   const candidates = buildAudioCommand(filePath, platform);
 
   if (sync) {
+    const start = Date.now();
+    let lastError = '';
     for (const spec of candidates) {
       const res = spawnSync(spec.cmd, spec.args, {
         env: spec.env,
-        stdio: 'ignore',
+        stdio: ['ignore', 'ignore', 'pipe'],
+        encoding: 'utf8',
         windowsHide: true,
-        timeout: 15000,
+        timeout: 12000,
       });
       if (!res.error && res.status === 0) {
-        return true;
+        return { ok: true, error: '', durationMs: Date.now() - start };
       }
+      lastError = res.error?.message || res.stderr?.trim() || `Exit code ${res.status}`;
     }
-    return false;
+    return { ok: false, error: lastError, durationMs: Date.now() - start };
   }
 
   if (platform === 'linux' && candidates.length > 1) {
-    // Resolve an installed Linux player synchronously in ~2ms before detaching
     const probe = spawnSync('sh', ['-c', 'command -v paplay || command -v pw-play || command -v aplay || command -v ffplay'], {
       encoding: 'utf8',
       timeout: 1000,
@@ -102,4 +116,11 @@ export function playSound(filePath, { sync = false, platform = process.platform 
   }
 
   return spawnDetached(candidates[0]);
+}
+
+/**
+ * Plays an audio file. Synchronous by default so hook runners do not terminate playback early.
+ */
+export function playSound(filePath, options = {}) {
+  return playSoundWithResult(filePath, options).ok;
 }

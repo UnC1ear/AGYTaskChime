@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { playSound } from './lib/audio.mjs';
+import { playSoundWithResult } from './lib/audio.mjs';
 import { loadConfig, resolveSoundPath } from './lib/config.mjs';
 import { evaluateHookEvent } from './lib/logic.mjs';
 import { sendDesktopNotification } from './lib/notify.mjs';
@@ -39,27 +39,41 @@ function main() {
     return;
   }
 
+  const pluginRoot = getPluginRoot();
   const config = loadConfig(getConfigPath());
   const statePath = getStatePath();
   const state = loadState(statePath);
 
   const result = evaluateHookEvent(payload, config, state, Date.now());
+  let shouldSaveState = result.stateChanged;
 
-  if (result.stateChanged) {
+  if (result.action === 'notify') {
+    const soundPath = resolveSoundPath(result.kind, config, pluginRoot);
+    const playback = soundPath
+      ? playSoundWithResult(soundPath, { sync: true })
+      : { ok: false, error: 'Sound disabled or missing', durationMs: 0 };
+
+    state.lastPlayback = {
+      at: Date.now(),
+      kind: result.kind,
+      soundPath: soundPath ?? null,
+      ok: playback.ok,
+      error: playback.error ?? '',
+      durationMs: playback.durationMs,
+      pluginRoot,
+    };
+    shouldSaveState = true;
+
+    if (config.desktopNotification) {
+      sendDesktopNotification(result.title, result.message, { sync: true });
+    }
+  }
+
+  if (shouldSaveState) {
     try {
       saveState(state, statePath);
     } catch {
       // Fail open if state cannot be persisted
-    }
-  }
-
-  if (result.action === 'notify') {
-    const soundPath = resolveSoundPath(result.kind, config, getPluginRoot());
-    if (soundPath) {
-      playSound(soundPath, { sync: false });
-    }
-    if (config.desktopNotification) {
-      sendDesktopNotification(result.title, result.message, { sync: false });
     }
   }
 

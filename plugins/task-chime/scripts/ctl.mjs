@@ -59,6 +59,7 @@ function cmdStatus() {
   const statePath = getStatePath();
   const pluginRoot = getPluginRoot();
   const config = loadConfig(configPath);
+  const state = loadState(statePath);
   const configExists = fs.existsSync(configPath);
 
   console.log(`Plugin root : ${pluginRoot}`);
@@ -87,6 +88,14 @@ function cmdStatus() {
     for (const cid of config.mutedConversations) {
       console.log(`  - ${cid}`);
     }
+  }
+  if (state.lastPlayback) {
+    const lp = state.lastPlayback;
+    const when = lp.at ? new Date(lp.at).toLocaleString() : 'unknown';
+    const outcome = lp.ok ? `ok (${lp.durationMs ?? 0}ms)` : `failed: ${lp.error || 'unknown error'}`;
+    console.log('');
+    console.log(`Last playback: ${when} | ${lp.kind} | ${outcome}`);
+    console.log(`  sound: ${lp.soundPath ?? '(none)'}`);
   }
 }
 

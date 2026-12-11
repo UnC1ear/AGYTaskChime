@@ -13,7 +13,7 @@
 | **等待输入** (`question`) | `PreToolUse` 匹配 `ask_question` | — | 默认 `>= 10s`（回答后 `PostToolUse` 重置计时） | `assets/sounds/question.wav` |
 | **手动取消** | `Stop` 且 `terminationReason` 为 `USER_CANCELED` | — | — | 不提示 |
 
-- Hook 仅在后台分离启动播放器（以及可选的系统弹窗），自身立即输出严格 JSON 返回，不阻塞 Agent 执行循环。
+- 触发提醒的 `Stop` / `ask_question` Hook 会在返回前完成短提示音播放（确保不被 Hook 子进程树清理机制截断），Hook 自身始终返回严格 JSON 不影响主流程。
 - `PreInvocation` 在 `invocationNum > 0` 时直接跳过文件读写，尽量降低每轮调用开销。
 
 ## CLI 管理命令
@@ -54,7 +54,7 @@ node scripts/ctl.mjs reset
 
 ## 配置文件说明
 
-配置文件位于 `PLUGIN_DATA/config.json`（未设置 `PLUGIN_DATA` 时默认位于 `~/.gemini/config/plugin-data/task-chime/config.json`），运行状态保存在同目录 `state.json`：
+配置文件位于 `PLUGIN_DATA/config.json`（未设置 `PLUGIN_DATA` 时默认位于 `~/.gemini/antigravity/plugin_data/task-chime/config.json`），运行状态保存在同目录 `state.json`：
 
 ```json
 {

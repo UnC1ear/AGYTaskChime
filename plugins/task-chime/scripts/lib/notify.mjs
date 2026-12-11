@@ -1,8 +1,11 @@
 import { spawn, spawnSync } from 'node:child_process';
+import { resolveWindowsPowerShell } from './audio.mjs';
 
 function buildToastCommand(title, message, platform = process.platform) {
   if (platform === 'win32') {
+    const psExe = resolveWindowsPowerShell();
     const script = [
+      "$ErrorActionPreference = 'Stop';",
       '[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null;',
       '[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null;',
       '$t = [System.Security.SecurityElement]::Escape($env:TASK_CHIME_TITLE);',
@@ -15,7 +18,7 @@ function buildToastCommand(title, message, platform = process.platform) {
     ].join(' ');
 
     return {
-      cmd: 'powershell.exe',
+      cmd: psExe,
       args: ['-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-Command', script],
       env: {
         ...process.env,
@@ -50,9 +53,9 @@ function buildToastCommand(title, message, platform = process.platform) {
 }
 
 /**
- * Displays a desktop toast notification. Non-blocking by default.
+ * Displays a desktop toast notification. Synchronous by default so hook runners do not kill it early.
  */
-export function sendDesktopNotification(title, message, { sync = false, platform = process.platform } = {}) {
+export function sendDesktopNotification(title, message, { sync = true, platform = process.platform } = {}) {
   const spec = buildToastCommand(title, message, platform);
 
   if (sync) {

@@ -22,7 +22,7 @@
   - **后台任务感知**（默认 `requireFullyIdle: true`）：当对话只是启动了后台进程或子 Agent 等待回调（`fullyIdle = false`）时不误报；但异常/超限停止不受此限制。
   - **提问后重置计时**：用户回答 `ask_question` 后自动重置本轮起始时间，避免人工思考时间拉高后续阶段耗时。
   - **单对话静音 & 冷却防抖**：支持按对话屏蔽提醒，并内置 `1500 ms` 冷却窗口防重复连响。
-- **低延迟不阻塞**：`PreInvocation` 仅在 `invocationNum === 0` 记录时间戳（后续轮次零磁盘 I/O 直接放行）；播音与系统通知采用独立分离进程启动，Hook 立即返回合法 JSON。
+- **低延迟与稳定播音**：`PreInvocation` 仅在 `invocationNum === 0` 记录时间戳（后续轮次零磁盘 I/O 直接放行）；触发提醒的 `Stop` / `ask_question` Hook 会在返回前完成短提示音播放（避免 Windows Hook 执行器退出时提前清理子进程树导致无声），并将最近一次播音诊断结果记录在 `state.json` 中。
 - **跨平台零第三方依赖**：纯 Node.js（ESM）编写，支持 Windows、macOS、Linux，无需 `npm install`。
 - **可选桌面弹窗**：默认仅播声音；可随时开启系统桌面通知，展示当前工作区名称、耗时与任务摘要。
 
@@ -63,7 +63,7 @@ node ~/.gemini/config/plugins/task-chime/scripts/ctl.mjs status
 # 试听提示音
 node ~/.gemini/config/plugins/task-chime/scripts/ctl.mjs test complete
 
-# 卸载插件（会保留 ~/.gemini/config/plugin-data/task-chime 下的个人配置）
+# 卸载插件（会保留 ~/.gemini/antigravity/plugin_data/task-chime 下的个人配置）
 node scripts/install.mjs task-chime --uninstall
 ```
 
@@ -111,8 +111,8 @@ node "$CTL" set toast on
 
 持久化数据存储在 `PLUGIN_DATA` 环境变量指定目录；未设置时默认位于：
 
-- Windows：`%USERPROFILE%\.gemini\config\plugin-data\task-chime\config.json`
-- macOS / Linux：`~/.gemini/config/plugin-data/task-chime/config.json`
+- Windows：`%USERPROFILE%\.gemini\antigravity\plugin_data\task-chime\config.json`
+- macOS / Linux：`~/.gemini/antigravity/plugin_data/task-chime/config.json`
 
 运行状态（活跃轮次开始时间、冷却记录、最近 20 个对话摘要）保存在同目录下的 `state.json`。
 
@@ -160,7 +160,7 @@ flowchart LR
     B["PreToolUse (ask_question)"] -->|耗时 >= 阈值| Q["播放 question.wav"]
     C["PostToolUse (ask_question)"] -->|重置 startedAt| S
     D["Stop"] -->|分类 reason + 检查 fullyIdle/阈值/静音| E{"满足条件?"}
-    E -->|是| P["异步播放 complete / error + 可选弹窗"]
+    E -->|是| P["播放 complete / error + 可选弹窗"]
     E -->|否 / USER_CANCELED| X["静默放行"]
 ```
 
@@ -195,7 +195,7 @@ AGYTaskChime/
             ├── generate-sounds.mjs  # 纯 Node.js 合成内置 WAV 音频
             ├── hook.test.mjs        # 单元测试与子进程端到端测试
             └── lib/
-                ├── audio.mjs        # 跨平台非阻塞音频播放
+                ├── audio.mjs        # 跨平台音频播放与结果诊断
                 ├── config.mjs       # 配置读写、默认值合并与音频路径解析
                 ├── logic.mjs        # 纯函数事件分类与过滤逻辑
                 ├── notify.mjs       # 跨平台桌面通知

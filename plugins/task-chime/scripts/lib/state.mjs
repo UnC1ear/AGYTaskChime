@@ -11,6 +11,7 @@ export function createEmptyState() {
     turns: {},
     lastNotifiedAt: {},
     recent: [],
+    lastPlayback: null,
   };
 }
 
@@ -23,6 +24,10 @@ function normalizeState(raw) {
         ? { ...obj.lastNotifiedAt }
         : {},
     recent: Array.isArray(obj.recent) ? obj.recent.slice(0, MAX_RECENT_ITEMS) : [],
+    lastPlayback:
+      obj.lastPlayback && typeof obj.lastPlayback === 'object' && !Array.isArray(obj.lastPlayback)
+        ? { ...obj.lastPlayback }
+        : null,
   };
 }
 

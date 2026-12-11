@@ -4,10 +4,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DEFAULT_CONFIG, loadConfig, resolveSoundPath, saveConfig } from './lib/config.mjs';
 import { evaluateHookEvent } from './lib/logic.mjs';
-import { createEmptyState } from './lib/state.mjs';
+import { getDataDir, getPluginRoot, normalizeFsPath } from './lib/paths.mjs';
+import { createEmptyState, loadState } from './lib/state.mjs';
 
 const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(SCRIPTS_DIR, '..');
@@ -308,6 +309,7 @@ test('hook.mjs subprocess emits valid strict protojson on stdout for all hook ev
     saveConfig(
       {
         minDurationSeconds: 0,
+        cooldownMs: 0,
         sounds: { complete: 'off', error: 'off', question: 'off' },
       },
       path.join(tempDir, 'config.json'),
@@ -351,7 +353,36 @@ test('hook.mjs subprocess emits valid strict protojson on stdout for all hook ev
 
     const loaded = loadConfig(path.join(tempDir, 'config.json'));
     assert.equal(loaded.minDurationSeconds, 0);
+
+    const savedState = loadState(path.join(tempDir, 'state.json'));
+    assert.ok(savedState.lastPlayback, 'Expected state.lastPlayback to be recorded');
+    assert.equal(savedState.lastPlayback.kind, 'complete');
+    assert.equal(savedState.lastPlayback.ok, false);
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('paths.mjs normalizes file:// URIs and defaults data dir to antigravity/plugin_data', () => {
+  const fileUrl = pathToFileURL(PLUGIN_ROOT).href;
+  assert.equal(normalizeFsPath(fileUrl), PLUGIN_ROOT);
+
+  const prevRoot = process.env.PLUGIN_ROOT;
+  const prevData = process.env.PLUGIN_DATA;
+  try {
+    process.env.PLUGIN_ROOT = fileUrl;
+    assert.equal(getPluginRoot(), PLUGIN_ROOT);
+
+    delete process.env.PLUGIN_DATA;
+    const defaultDataDir = getDataDir();
+    assert.equal(defaultDataDir, path.join(os.homedir(), '.gemini', 'antigravity', 'plugin_data', 'task-chime'));
+
+    process.env.PLUGIN_DATA = fileUrl;
+    assert.equal(getDataDir(), PLUGIN_ROOT);
+  } finally {
+    if (prevRoot === undefined) delete process.env.PLUGIN_ROOT;
+    else process.env.PLUGIN_ROOT = prevRoot;
+    if (prevData === undefined) delete process.env.PLUGIN_DATA;
+    else process.env.PLUGIN_DATA = prevData;
   }
 });
