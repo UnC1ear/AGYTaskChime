@@ -1,0 +1,42 @@
+{
+  "task-chime": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node scripts/hook.mjs",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "ask_question",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/hook.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "ask_question",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node scripts/hook.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node scripts/hook.mjs",
+        "timeout": 5
+      }
+    ]
+  }
+}

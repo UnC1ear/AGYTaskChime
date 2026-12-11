@@ -1,0 +1,296 @@
+import fs from 'node:fs';
+import { playSound } from './lib/audio.mjs';
+import { DEFAULT_CONFIG, loadConfig, resolveSoundPath, saveConfig } from './lib/config.mjs';
+import { sendDesktopNotification } from './lib/notify.mjs';
+import { getConfigPath, getDataDir, getPluginRoot, getStatePath } from './lib/paths.mjs';
+import { loadState } from './lib/state.mjs';
+
+const VALID_EVENTS = new Set(['complete', 'error', 'question']);
+
+function parseToggle(value) {
+  const v = String(value ?? '').trim().toLowerCase();
+  if (['on', 'true', '1', 'yes', 'enable', 'enabled'].includes(v)) return true;
+  if (['off', 'false', '0', 'no', 'disable', 'disabled'].includes(v)) return false;
+  return null;
+}
+
+function resolveConversationTarget(target, state) {
+  const raw = String(target ?? '').trim();
+  if (!raw) return null;
+
+  if (/^\d+$/.test(raw)) {
+    const idx = Number(raw) - 1;
+    const entry = state.recent?.[idx];
+    if (!entry?.conversationId) {
+      throw new Error(`No recent conversation at index #${raw}. Run "recent" to inspect indices.`);
+    }
+    return entry.conversationId;
+  }
+  return raw;
+}
+
+function printHelp() {
+  console.log(`Task Chime CLI — manage Antigravity conversation chimes
+
+Usage:
+  node scripts/ctl.mjs <command> [options]
+
+Commands:
+  status                                   Show current configuration and resolved sound files
+  recent                                   List recently seen conversations (with index for mute/unmute)
+  test [complete|error|question] [--toast] Play a chime synchronously (default: complete)
+  mute <conversationId|index>              Mute chimes for a conversation (ID or index from "recent")
+  unmute <conversationId|index|--all>      Unmute a conversation or all conversations
+  muted                                    List muted conversation IDs
+  set enabled <on|off>                     Enable or disable all chimes
+  set threshold <seconds>                  Minimum turn duration in seconds (default: 10)
+  set toast <on|off>                       Enable or disable optional desktop toast notifications
+  set fully-idle <on|off>                  Require fullyIdle=true for normal completion (default: on)
+  set event <complete|error|question> <on|off>
+                                           Toggle a specific trigger event
+  set sound <complete|error|question> <path|default|off>
+                                           Set custom audio file, "default", or "off"
+  reset                                    Reset config.json to defaults
+  help                                     Show this help message`);
+}
+
+function cmdStatus() {
+  const configPath = getConfigPath();
+  const statePath = getStatePath();
+  const pluginRoot = getPluginRoot();
+  const config = loadConfig(configPath);
+  const configExists = fs.existsSync(configPath);
+
+  console.log(`Plugin root : ${pluginRoot}`);
+  console.log(`Data dir    : ${getDataDir()}`);
+  console.log(`Config file : ${configPath}${configExists ? '' : ' (using defaults, not yet saved)'}`);
+  console.log(`State file  : ${statePath}`);
+  console.log('');
+  console.log(`Enabled             : ${config.enabled ? 'on' : 'off'}`);
+  console.log(`Min duration (s)    : ${config.minDurationSeconds}`);
+  console.log(`Require fullyIdle   : ${config.requireFullyIdle ? 'on' : 'off'}`);
+  console.log(`Desktop notification: ${config.desktopNotification ? 'on' : 'off'}`);
+  console.log(`Cooldown (ms)       : ${config.cooldownMs}`);
+  console.log('');
+  console.log('Events & Sounds:');
+  for (const kind of ['complete', 'error', 'question']) {
+    const active = config.events[kind] ? 'on ' : 'off';
+    const spec = config.sounds[kind];
+    const resolved = resolveSoundPath(kind, config, pluginRoot);
+    console.log(`  - ${kind.padEnd(8)} [${active}] spec=${spec} -> ${resolved ?? '(disabled/missing)'}`);
+  }
+  console.log('');
+  console.log(`Muted conversations (${config.mutedConversations.length}):`);
+  if (config.mutedConversations.length === 0) {
+    console.log('  (none)');
+  } else {
+    for (const cid of config.mutedConversations) {
+      console.log(`  - ${cid}`);
+    }
+  }
+}
+
+function cmdRecent() {
+  const config = loadConfig(getConfigPath());
+  const state = loadState(getStatePath());
+  const mutedSet = new Set(config.mutedConversations);
+
+  if (!state.recent.length) {
+    console.log('No conversations recorded yet.');
+    return;
+  }
+
+  console.log('Recent conversations:');
+  state.recent.forEach((entry, idx) => {
+    const num = String(idx + 1).padStart(2, ' ');
+    const muteTag = mutedSet.has(entry.conversationId) ? ' [MUTED]' : '';
+    const when = entry.updatedAt ? new Date(entry.updatedAt).toLocaleString() : 'unknown';
+    const summary = entry.lastUserInput || '(no prompt summary)';
+    console.log(`  #${num} ${entry.conversationId}${muteTag}`);
+    console.log(`      ${entry.workspace} | ${when} | ${summary}`);
+  });
+}
+
+function cmdTest(args) {
+  const withToast = args.includes('--toast');
+  const kindArg = args.find((a) => !a.startsWith('-')) ?? 'complete';
+  if (!VALID_EVENTS.has(kindArg)) {
+    throw new Error(`Invalid event kind "${kindArg}". Expected: complete, error, or question.`);
+  }
+
+  const config = loadConfig(getConfigPath());
+  const soundPath = resolveSoundPath(kindArg, config, getPluginRoot());
+  if (!soundPath) {
+    console.log(`Sound for "${kindArg}" is disabled or missing.`);
+  } else {
+    console.log(`Playing ${kindArg}: ${soundPath}`);
+    const ok = playSound(soundPath, { sync: true });
+    if (!ok) {
+      throw new Error(`Audio player exited with failure for ${soundPath}`);
+    }
+  }
+
+  if (withToast) {
+    const okToast = sendDesktopNotification(`Task Chime — Test (${kindArg})`, 'Notification test from task-chime.', {
+      sync: true,
+    });
+    console.log(okToast ? 'Desktop notification sent.' : 'Desktop notification failed or unsupported.');
+  }
+}
+
+function cmdMute(args) {
+  const target = args[0];
+  if (!target) {
+    throw new Error('Usage: mute <conversationId|recentIndex>');
+  }
+  const configPath = getConfigPath();
+  const config = loadConfig(configPath);
+  const state = loadState(getStatePath());
+  const conversationId = resolveConversationTarget(target, state);
+
+  if (!config.mutedConversations.includes(conversationId)) {
+    config.mutedConversations.push(conversationId);
+    saveConfig(config, configPath);
+    console.log(`Muted conversation: ${conversationId}`);
+  } else {
+    console.log(`Already muted: ${conversationId}`);
+  }
+}
+
+function cmdUnmute(args) {
+  const target = args[0];
+  if (!target) {
+    throw new Error('Usage: unmute <conversationId|recentIndex|--all>');
+  }
+  const configPath = getConfigPath();
+  const config = loadConfig(configPath);
+
+  if (target === '--all') {
+    const count = config.mutedConversations.length;
+    config.mutedConversations = [];
+    saveConfig(config, configPath);
+    console.log(`Unmuted ${count} conversation(s).`);
+    return;
+  }
+
+  const state = loadState(getStatePath());
+  const conversationId = resolveConversationTarget(target, state);
+  const next = config.mutedConversations.filter((id) => id !== conversationId);
+  if (next.length === config.mutedConversations.length) {
+    console.log(`Conversation was not muted: ${conversationId}`);
+    return;
+  }
+  config.mutedConversations = next;
+  saveConfig(config, configPath);
+  console.log(`Unmuted conversation: ${conversationId}`);
+}
+
+function cmdMuted() {
+  const config = loadConfig(getConfigPath());
+  if (!config.mutedConversations.length) {
+    console.log('No muted conversations.');
+    return;
+  }
+  for (const cid of config.mutedConversations) {
+    console.log(cid);
+  }
+}
+
+function cmdSet(args) {
+  const [key, arg1, arg2] = args;
+  if (!key) {
+    throw new Error('Missing setting key. Run "help" for usage.');
+  }
+  const configPath = getConfigPath();
+  const config = loadConfig(configPath);
+
+  if (key === 'enabled') {
+    const val = parseToggle(arg1);
+    if (val === null) throw new Error('Usage: set enabled <on|off>');
+    config.enabled = val;
+  } else if (key === 'threshold') {
+    const sec = Number(arg1);
+    if (!Number.isFinite(sec) || sec < 0) throw new Error('Usage: set threshold <non-negative seconds>');
+    config.minDurationSeconds = sec;
+  } else if (key === 'toast') {
+    const val = parseToggle(arg1);
+    if (val === null) throw new Error('Usage: set toast <on|off>');
+    config.desktopNotification = val;
+  } else if (key === 'fully-idle') {
+    const val = parseToggle(arg1);
+    if (val === null) throw new Error('Usage: set fully-idle <on|off>');
+    config.requireFullyIdle = val;
+  } else if (key === 'event') {
+    if (!VALID_EVENTS.has(arg1)) throw new Error('Usage: set event <complete|error|question> <on|off>');
+    const val = parseToggle(arg2);
+    if (val === null) throw new Error('Usage: set event <complete|error|question> <on|off>');
+    config.events[arg1] = val;
+  } else if (key === 'sound') {
+    if (!VALID_EVENTS.has(arg1) || !arg2) {
+      throw new Error('Usage: set sound <complete|error|question> <path|default|off>');
+    }
+    if (arg2 !== 'default' && arg2 !== 'off' && arg2 !== 'none') {
+      const testCfg = { ...config, sounds: { ...config.sounds, [arg1]: arg2 } };
+      if (!resolveSoundPath(arg1, testCfg, getPluginRoot())) {
+        throw new Error(`Sound file not found: ${arg2}`);
+      }
+    }
+    config.sounds[arg1] = arg2;
+  } else {
+    throw new Error(`Unknown setting "${key}". Run "help" for usage.`);
+  }
+
+  saveConfig(config, configPath);
+  console.log(`Updated ${key} in ${configPath}`);
+}
+
+function cmdReset() {
+  const configPath = getConfigPath();
+  saveConfig(DEFAULT_CONFIG, configPath);
+  console.log(`Reset configuration to defaults at ${configPath}`);
+}
+
+function main() {
+  const [, , command = 'status', ...args] = process.argv;
+
+  switch (command) {
+    case 'status':
+      cmdStatus();
+      break;
+    case 'recent':
+      cmdRecent();
+      break;
+    case 'test':
+      cmdTest(args);
+      break;
+    case 'mute':
+      cmdMute(args);
+      break;
+    case 'unmute':
+      cmdUnmute(args);
+      break;
+    case 'muted':
+      cmdMuted();
+      break;
+    case 'set':
+      cmdSet(args);
+      break;
+    case 'reset':
+      cmdReset();
+      break;
+    case 'help':
+    case '--help':
+    case '-h':
+      printHelp();
+      break;
+    default:
+      throw new Error(`Unknown command "${command}". Run "help" for usage.`);
+  }
+}
+
+try {
+  main();
+} catch (err) {
+  console.error(`Error: ${err.message}`);
+  process.exit(1);
+}

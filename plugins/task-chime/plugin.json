@@ -1,0 +1,7 @@
+{
+  "name": "task-chime",
+  "displayName": "Task Chime",
+  "version": "1.0.0",
+  "description": "Play distinct notification chimes when an Antigravity conversation completes a task, stops on an error or limit, or pauses to ask a question.",
+  "logo": "assets/logo.svg"
+}
