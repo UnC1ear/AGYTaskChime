@@ -22,7 +22,7 @@ jobs:
           node-version: 22
 
       - name: Run test suite
-        run: node --test tests/*.test.mjs
+        run: node --test
 
       - name: Stage clean plugin bundle
         run: node tools/install.mjs --stage dist

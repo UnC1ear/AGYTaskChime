@@ -28,9 +28,20 @@ test('ctl.mjs manages settings, themes, bypass, cooldown, mute, and reset', () =
     assert.match(helpOut, /doctor/);
     assert.match(helpOut, /set theme/);
 
-    const doctorOut = runCtl(['doctor'], env);
+    const doctorRes = spawnSync(process.execPath, [CTL_SCRIPT, 'doctor'], { env, encoding: 'utf8' });
+    const doctorOut = doctorRes.stdout;
     assert.match(doctorOut, /\[OK\]\s+Node\.js/);
-    assert.match(doctorOut, /Doctor summary: 0 failure\(s\)/);
+    assert.match(doctorOut, /\[OK\]\s+plugin\.json/);
+    assert.match(doctorOut, /\[OK\]\s+hooks\.json/);
+    assert.match(doctorOut, /\[OK\]\s+Sound \(complete\)/);
+    assert.match(doctorOut, /Doctor summary:/);
+    if (process.platform === 'linux' && /\[FAIL\]\s+Audio backend/.test(doctorOut)) {
+      assert.equal(doctorRes.status, 1);
+      assert.match(doctorOut, /Doctor summary: 1 failure\(s\)/);
+    } else {
+      assert.equal(doctorRes.status, 0);
+      assert.match(doctorOut, /Doctor summary: 0 failure\(s\)/);
+    }
 
     runCtl(['set', 'enabled', 'off'], env);
     runCtl(['set', 'threshold', '5'], env);
