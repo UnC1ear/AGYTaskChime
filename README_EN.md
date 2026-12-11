@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="plugins/task-chime/assets/logo.svg" alt="AGYTaskChime Logo" width="88" height="88" />
+  <img src="assets/logo.svg" alt="AGYTaskChime Logo" width="88" height="88" />
   <h1>AGYTaskChime</h1>
-  <p>Zero-context-overhead, cross-platform notification chime plugin repository for Google Antigravity (bundled plugin: <code>task-chime</code>)</p>
+  <p>Zero-context-overhead, cross-platform notification chime plugin for Google Antigravity (<code>task-chime</code>)</p>
   <p><a href="./README.md">简体中文</a> | <strong>English</strong> · <a href="./LICENSE">MIT License</a></p>
 </div>
 
@@ -45,15 +45,31 @@ When running long tasks or switching to another window, it is easy to miss when 
 
 ### Installation
 
+#### Option 1: Install via script (recommended, copies runtime files only)
+
 ```bash
 git clone https://github.com/UnC1ear/AGYTaskChime.git
 cd AGYTaskChime
 
-# Copy-install into ~/.gemini/config/plugins/task-chime (recommended)
-node scripts/install.mjs task-chime --copy
+# Copy runtime files into ~/.gemini/config/plugins/task-chime (recommended)
+node tools/install.mjs --copy
 ```
 
-> **Windows Note**: Antigravity's Windows plugin scanner skips directory junctions (`--link`), so use `--copy` (the default) on Windows. On macOS / Linux, you can also use `node scripts/install.mjs task-chime --link` if you want repo edits to apply live.
+> **Windows Note**: Antigravity's Windows plugin scanner skips directory junctions (`--link`), so use `--copy` (the default) on Windows. On macOS / Linux, you can also use `node tools/install.mjs --link` if you want repo edits to apply live.
+
+#### Option 2: Direct clone into plugins directory (update with `git pull`)
+
+Because the repository root is itself a complete Antigravity plugin bundle, you can also clone it directly into your global plugins directory:
+
+```bash
+# macOS / Linux
+git clone https://github.com/UnC1ear/AGYTaskChime.git ~/.gemini/config/plugins/task-chime
+```
+
+```powershell
+# Windows PowerShell
+git clone https://github.com/UnC1ear/AGYTaskChime.git "$env:USERPROFILE\.gemini\config\plugins\task-chime"
+```
 
 ### Verify & Uninstall
 
@@ -65,7 +81,7 @@ node ~/.gemini/config/plugins/task-chime/scripts/ctl.mjs status
 node ~/.gemini/config/plugins/task-chime/scripts/ctl.mjs test complete
 
 # Uninstall (preserves user config under ~/.gemini/antigravity/plugin_data/task-chime)
-node scripts/install.mjs task-chime --uninstall
+node tools/install.mjs --uninstall
 ```
 
 > You can also toggle or inspect `task-chime` directly in Antigravity's **Customizations / Plugins** UI.
@@ -86,6 +102,7 @@ node $ctl recent                        # List last 20 conversations with numeri
 node $ctl mute 1                        # Mute conversation by recent index (or full UUID)
 node $ctl unmute 1                      # Unmute conversation (or --all to clear all)
 node $ctl muted                         # List muted conversation IDs
+node $ctl set enabled on                # Master switch (on / off)
 node $ctl set threshold 5               # Set minimum duration in seconds (0 = always notify)
 node $ctl set toast on                  # Enable/disable desktop notifications (on / off)
 node $ctl set fully-idle on             # Require fullyIdle=true for normal completion (on / off)
@@ -104,6 +121,7 @@ node "$CTL" status
 node "$CTL" test complete
 node "$CTL" recent
 node "$CTL" mute 1
+node "$CTL" set enabled on
 node "$CTL" set threshold 5
 node "$CTL" set toast on
 ```
@@ -180,42 +198,39 @@ AGYTaskChime/
 ├── LICENSE
 ├── README.md                        # Chinese README
 ├── README_EN.md                     # English README
-├── scripts/
-│   └── install.mjs                  # Global install / link / uninstall helper
-└── plugins/
-    └── task-chime/
-        ├── plugin.json              # Antigravity plugin manifest
-        ├── hooks.json               # Lifecycle hook definitions
-        ├── README.md                # Plugin README (Chinese)
-        ├── README_EN.md             # Plugin README (English)
-        ├── assets/
-        │   ├── logo.svg             # Plugin icon
-        │   └── sounds/              # Bundled WAV chimes
-        │       ├── complete.wav
-        │       ├── error.wav
-        │       └── question.wav
-        └── scripts/
-            ├── hook.mjs             # Hook entrypoint (reads stdin, emits strict protojson)
-            ├── ctl.mjs              # CLI for config, mute, and testing
-            ├── generate-sounds.mjs  # Pure Node.js WAV chime synthesizer
-            ├── hook.test.mjs        # Unit & subprocess e2e test suite
-            └── lib/
-                ├── audio.mjs        # Cross-platform audio playback & diagnostics
-                ├── config.mjs       # Config load/save, defaults merge, sound resolution
-                ├── logic.mjs        # Pure hook event classification & filtering
-                ├── notify.mjs       # Cross-platform desktop toast notifications
-                ├── paths.mjs        # PLUGIN_ROOT / PLUGIN_DATA path resolution
-                └── state.mjs        # Turn timing, recent history, 7-day pruning
+├── plugin.json                      # Antigravity plugin manifest
+├── hooks.json                       # Lifecycle hook definitions
+├── assets/
+│   ├── logo.svg                     # Plugin icon
+│   └── sounds/                      # Bundled WAV chimes
+│       ├── complete.wav
+│       ├── error.wav
+│       └── question.wav
+├── scripts/                         # Runtime plugin scripts
+│   ├── hook.mjs                     # Hook entrypoint (reads stdin, emits strict protojson)
+│   ├── ctl.mjs                      # CLI for config, mute, and testing
+│   └── lib/
+│       ├── audio.mjs                # Cross-platform audio playback & diagnostics
+│       ├── config.mjs               # Config load/save, defaults merge, sound resolution
+│       ├── logic.mjs                # Pure hook event classification & filtering
+│       ├── notify.mjs               # Cross-platform desktop toast notifications
+│       ├── paths.mjs                # PLUGIN_ROOT / PLUGIN_DATA path resolution
+│       └── state.mjs                # Turn timing, recent history, 7-day pruning
+├── tests/
+│   └── hook.test.mjs                # Unit & subprocess e2e test suite
+└── tools/
+    ├── install.mjs                  # Global install / link / uninstall helper
+    └── generate-sounds.mjs          # Pure Node.js WAV chime synthesizer
 ```
 
 Run tests and regenerate bundled chimes:
 
 ```bash
 # Run unit & subprocess integration tests
-node --test plugins/task-chime/scripts/hook.test.mjs
+node --test tests/hook.test.mjs
 
 # Re-synthesize the 3 bundled WAV chimes
-node plugins/task-chime/scripts/generate-sounds.mjs
+node tools/generate-sounds.mjs
 ```
 
 ## FAQ
@@ -227,7 +242,7 @@ node plugins/task-chime/scripts/generate-sounds.mjs
 Set `"bypassDurationForEvents": ["error", "question"]` in `config.json`.
 
 **3. Why doesn't `task-chime` appear in Antigravity on Windows when using `--link`?**
-Antigravity's Windows plugin discovery skips directory junctions. Install with `node scripts/install.mjs task-chime --copy`.
+Antigravity's Windows plugin discovery skips directory junctions. Install with `node tools/install.mjs --copy`.
 
 ## License
 

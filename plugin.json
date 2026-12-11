@@ -3,5 +3,11 @@
   "displayName": "Task Chime",
   "version": "1.0.0",
   "description": "Play distinct notification chimes when an Antigravity conversation completes a task, stops on an error or limit, or pauses to ask a question.",
+  "author": {
+    "name": "UnC1ear",
+    "url": "https://github.com/UnC1ear"
+  },
+  "homepage": "https://github.com/UnC1ear/AGYTaskChime",
+  "repository": "https://github.com/UnC1ear/AGYTaskChime",
   "logo": "assets/logo.svg"
 }

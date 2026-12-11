@@ -1,7 +1,7 @@
 <div align="center">
-  <img src="plugins/task-chime/assets/logo.svg" alt="AGYTaskChime Logo" width="88" height="88" />
+  <img src="assets/logo.svg" alt="AGYTaskChime Logo" width="88" height="88" />
   <h1>AGYTaskChime</h1>
-  <p>面向 Google Antigravity 的零上下文占用、跨平台任务提示音插件仓库（当前内置插件：<code>task-chime</code>）</p>
+  <p>面向 Google Antigravity 的零上下文占用、跨平台任务提示音插件（<code>task-chime</code>）</p>
   <p><strong>简体中文</strong> | <a href="./README_EN.md">English</a> · <a href="./LICENSE">MIT License</a></p>
 </div>
 
@@ -45,15 +45,31 @@
 
 ### 安装步骤
 
+#### 方式一：脚本安装（推荐，仅复制运行时文件）
+
 ```bash
 git clone https://github.com/UnC1ear/AGYTaskChime.git
 cd AGYTaskChime
 
-# 复制安装到全局插件目录 ~/.gemini/config/plugins/task-chime（推荐）
-node scripts/install.mjs task-chime --copy
+# 仅复制运行时文件到全局插件目录 ~/.gemini/config/plugins/task-chime（推荐）
+node tools/install.mjs --copy
 ```
 
-> **Windows 注意事项**：实测 Antigravity 在 Windows 下扫描 `~/.gemini/config/plugins/` 时会跳过目录 Junction（软链接），因此 Windows 请使用 `--copy`（默认模式）；macOS / Linux 开发者如需修改代码即时生效，可使用 `node scripts/install.mjs task-chime --link`。
+> **Windows 注意事项**：实测 Antigravity 在 Windows 下扫描 `~/.gemini/config/plugins/` 时会跳过目录 Junction（软链接），因此 Windows 请使用 `--copy`（默认模式）；macOS / Linux 开发者如需修改代码即时生效，可使用 `node tools/install.mjs --link`。
+
+#### 方式二：直接克隆到插件目录（可随时 `git pull` 更新）
+
+因为仓库根目录本身就是完整的 Antigravity 插件包，你也可以直接将其克隆到全局插件目录：
+
+```bash
+# macOS / Linux
+git clone https://github.com/UnC1ear/AGYTaskChime.git ~/.gemini/config/plugins/task-chime
+```
+
+```powershell
+# Windows PowerShell
+git clone https://github.com/UnC1ear/AGYTaskChime.git "$env:USERPROFILE\.gemini\config\plugins\task-chime"
+```
 
 ### 验证与卸载
 
@@ -65,7 +81,7 @@ node ~/.gemini/config/plugins/task-chime/scripts/ctl.mjs status
 node ~/.gemini/config/plugins/task-chime/scripts/ctl.mjs test complete
 
 # 卸载插件（会保留 ~/.gemini/antigravity/plugin_data/task-chime 下的个人配置）
-node scripts/install.mjs task-chime --uninstall
+node tools/install.mjs --uninstall
 ```
 
 > 也可以直接在 Antigravity 的 **Customizations / Plugins** 页面开关或管理 `task-chime`。
@@ -86,6 +102,7 @@ node $ctl recent                        # 查看最近 20 个触发过 Hook 的�
 node $ctl mute 1                        # 按 recent 序号静音指定对话（也可传完整 UUID）
 node $ctl unmute 1                      # 取消静音（或用 --all 清空全部静音）
 node $ctl muted                         # 列出已静音的对话 ID
+node $ctl set enabled on                # 总开关（on / off）
 node $ctl set threshold 5               # 将最短耗时阈值改为 5 秒（设 0 则每次都响）
 node $ctl set toast on                  # 开启系统桌面通知（off 关闭）
 node $ctl set fully-idle on             # 正常完成是否要求后台任务全部结束（on / off）
@@ -104,6 +121,7 @@ node "$CTL" status
 node "$CTL" test complete
 node "$CTL" recent
 node "$CTL" mute 1
+node "$CTL" set enabled on
 node "$CTL" set threshold 5
 node "$CTL" set toast on
 ```
@@ -177,42 +195,42 @@ flowchart LR
 
 ```text
 AGYTaskChime/
-├── scripts/
-│   └── install.mjs                  # 全局安装 / 链接 / 卸载脚本
-└── plugins/
-    └── task-chime/
-        ├── plugin.json              # Antigravity 插件清单
-        ├── hooks.json               # 生命周期 Hook 定义
-        ├── README.md                # 插件包内说明文档（中文）
-        ├── README_EN.md             # 插件包内说明文档（English）
-        ├── assets/
-        │   ├── logo.svg             # 插件图标
-        │   └── sounds/              # 内置 WAV 提示音
-        │       ├── complete.wav
-        │       ├── error.wav
-        │       └── question.wav
-        └── scripts/
-            ├── hook.mjs             # Hook 统一入口（读取 stdin，输出严格 protojson）
-            ├── ctl.mjs              # 用户配置与静音管理 CLI
-            ├── generate-sounds.mjs  # 纯 Node.js 合成内置 WAV 音频
-            ├── hook.test.mjs        # 单元测试与子进程端到端测试
-            └── lib/
-                ├── audio.mjs        # 跨平台音频播放与结果诊断
-                ├── config.mjs       # 配置读写、默认值合并与音频路径解析
-                ├── logic.mjs        # 纯函数事件分类与过滤逻辑
-                ├── notify.mjs       # 跨平台桌面通知
-                ├── paths.mjs        # PLUGIN_ROOT / PLUGIN_DATA 路径解析
-                └── state.mjs        # 计时状态、最近对话历史与 7 天自动清理
+├── LICENSE
+├── README.md                        # 中文说明文档
+├── README_EN.md                     # 英文说明文档
+├── plugin.json                      # Antigravity 插件清单
+├── hooks.json                       # 生命周期 Hook 定义
+├── assets/
+│   ├── logo.svg                     # 插件图标
+│   └── sounds/                      # 内置 WAV 提示音
+│       ├── complete.wav
+│       ├── error.wav
+│       └── question.wav
+├── scripts/                         # 运行时插件脚本
+│   ├── hook.mjs                     # Hook 统一入口（读取 stdin，输出严格 protojson）
+│   ├── ctl.mjs                      # 用户配置与静音管理 CLI
+│   └── lib/
+│       ├── audio.mjs                # 跨平台音频播放与结果诊断
+│       ├── config.mjs               # 配置读写、默认值合并与音频路径解析
+│       ├── logic.mjs                # 纯函数事件分类与过滤逻辑
+│       ├── notify.mjs               # 跨平台桌面通知
+│       ├── paths.mjs                # PLUGIN_ROOT / PLUGIN_DATA 路径解析
+│       └── state.mjs                # 计时状态、最近对话历史与 7 天自动清理
+├── tests/
+│   └── hook.test.mjs                # 单元测试与子进程端到端测试
+└── tools/
+    ├── install.mjs                  # 全局安装 / 链接 / 卸载脚本
+    └── generate-sounds.mjs          # 纯 Node.js 合成内置 WAV 音频
 ```
 
 运行测试与重新生成内置音频：
 
 ```bash
 # 运行全部单元测试与 Hook 子进程集成测试
-node --test plugins/task-chime/scripts/hook.test.mjs
+node --test tests/hook.test.mjs
 
 # 重新合成内置三套 WAV 提示音
-node plugins/task-chime/scripts/generate-sounds.mjs
+node tools/generate-sounds.mjs
 ```
 
 ## 常见问题
@@ -224,7 +242,7 @@ node plugins/task-chime/scripts/generate-sounds.mjs
 编辑 `config.json`，将 `bypassDurationForEvents` 设为 `["error", "question"]` 即可。
 
 **3. 为什么 Windows 上 `--link` 后 Antigravity 插件列表里看不到？**
-Antigravity 在 Windows 下的插件扫描器不会遍历目录 Junction，请使用 `node scripts/install.mjs task-chime --copy` 安装。
+Antigravity 在 Windows 下的插件扫描器不会遍历目录 Junction，请使用 `node tools/install.mjs --copy` 安装。
 
 ## 开源协议
 

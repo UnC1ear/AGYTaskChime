@@ -5,14 +5,14 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { DEFAULT_CONFIG, loadConfig, resolveSoundPath, saveConfig } from './lib/config.mjs';
-import { evaluateHookEvent } from './lib/logic.mjs';
-import { getDataDir, getPluginRoot, normalizeFsPath } from './lib/paths.mjs';
-import { createEmptyState, loadState } from './lib/state.mjs';
+import { DEFAULT_CONFIG, loadConfig, resolveSoundPath, saveConfig } from '../scripts/lib/config.mjs';
+import { evaluateHookEvent } from '../scripts/lib/logic.mjs';
+import { getDataDir, getPluginRoot, normalizeFsPath } from '../scripts/lib/paths.mjs';
+import { createEmptyState, loadState } from '../scripts/lib/state.mjs';
 
-const SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url));
-const PLUGIN_ROOT = path.resolve(SCRIPTS_DIR, '..');
-const HOOK_SCRIPT = path.join(SCRIPTS_DIR, 'hook.mjs');
+const TESTS_DIR = path.dirname(fileURLToPath(import.meta.url));
+const PLUGIN_ROOT = path.resolve(TESTS_DIR, '..');
+const HOOK_SCRIPT = path.join(PLUGIN_ROOT, 'scripts', 'hook.mjs');
 
 function makeConfig(overrides = {}) {
   return {
