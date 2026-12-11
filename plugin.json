@@ -2,7 +2,7 @@
   "name": "task-chime",
   "displayName": "Task Chime",
   "version": "1.0.0",
-  "description": "Play distinct notification chimes when an Antigravity conversation completes a task, stops on an error or limit, or pauses to ask a question.",
+  "description": "Zero-context sound, audio chime, and optional desktop toast notifications when an Antigravity conversation completes a task, stops on an error or limit, or pauses to ask a question.",
   "author": {
     "name": "UnC1ear",
     "url": "https://github.com/UnC1ear"

@@ -1,8 +1,8 @@
 import fs from 'node:fs';
-import { playSoundWithResult } from './lib/audio.mjs';
+import { playSoundWithResult, playSoundWithResultAsync } from './lib/audio.mjs';
 import { loadConfig, resolveSoundPath } from './lib/config.mjs';
 import { evaluateHookEvent } from './lib/logic.mjs';
-import { sendDesktopNotification } from './lib/notify.mjs';
+import { sendDesktopNotificationAsync } from './lib/notify.mjs';
 import { getConfigPath, getPluginRoot, getStatePath } from './lib/paths.mjs';
 import { loadState, saveState } from './lib/state.mjs';
 
@@ -18,7 +18,7 @@ function emitAndExit(obj) {
   process.stdout.write(`${JSON.stringify(obj)}\n`);
 }
 
-function main() {
+async function main() {
   const raw = readStdinUtf8().trim();
   if (!raw) {
     emitAndExit({});
@@ -49,9 +49,20 @@ function main() {
 
   if (result.action === 'notify') {
     const soundPath = resolveSoundPath(result.kind, config, pluginRoot);
-    const playback = soundPath
-      ? playSoundWithResult(soundPath, { sync: true })
-      : { ok: false, error: 'Sound disabled or missing', durationMs: 0 };
+    let playback;
+
+    if (config.desktopNotification) {
+      const soundPromise = soundPath
+        ? playSoundWithResultAsync(soundPath)
+        : Promise.resolve({ ok: false, error: 'Sound disabled or missing', durationMs: 0 });
+      const toastPromise = sendDesktopNotificationAsync(result.title, result.message).catch(() => false);
+      const [soundResult] = await Promise.all([soundPromise, toastPromise]);
+      playback = soundResult;
+    } else {
+      playback = soundPath
+        ? playSoundWithResult(soundPath, { sync: true })
+        : { ok: false, error: 'Sound disabled or missing', durationMs: 0 };
+    }
 
     state.lastPlayback = {
       at: Date.now(),
@@ -63,10 +74,6 @@ function main() {
       pluginRoot,
     };
     shouldSaveState = true;
-
-    if (config.desktopNotification) {
-      sendDesktopNotification(result.title, result.message, { sync: true });
-    }
   }
 
   if (shouldSaveState) {
@@ -80,9 +87,7 @@ function main() {
   emitAndExit(result.output);
 }
 
-try {
-  main();
-} catch {
+main().catch(() => {
   // Never emit non-JSON or fail-closed on unexpected hook errors
   emitAndExit({});
-}
+});

@@ -1,0 +1,19 @@
+name: Feature Request
+description: Suggest an improvement, new sound theme, or platform enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the workflow pain point or missing capability.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How would you expect this feature to behave?
+    validations:
+      required: true

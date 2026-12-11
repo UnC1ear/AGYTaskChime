@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" fill="none">
+  <defs>
+    <radialGradient id="amberGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(260 220) rotate(35) scale(420 260)">
+      <stop offset="0" stop-color="#F59E0B" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#09090B" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="skyGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1040 440) rotate(-25) scale(440 280)">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#09090B" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" stroke="#27272A" stroke-width="1" opacity="0.5"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="640" fill="#09090B"/>
+  <rect width="1280" height="640" fill="url(#grid)"/>
+  <rect width="1280" height="640" fill="url(#amberGlow)"/>
+  <rect width="1280" height="640" fill="url(#skyGlow)"/>
+
+  <rect x="48" y="48" width="1184" height="544" rx="28" fill="#18181B" fill-opacity="0.82" stroke="#27272A" stroke-width="2"/>
+
+  <!-- Bell emblem -->
+  <g transform="translate(116 144)">
+    <rect x="0" y="0" width="144" height="144" rx="30" fill="#121215" stroke="#3F3F46" stroke-width="3"/>
+    <path d="M72 28C54.3 28 40 42.3 40 60V77L31 89V95H113V89L104 77V60C104 42.3 89.7 28 72 28Z" fill="#F59E0B" stroke="#FEF3C7" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M59 99C60.8 105.5 65.8 110 72 110C78.2 110 83.2 105.5 85 99" stroke="#FEF3C7" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M24 50C19.5 56.5 19.5 66.5 24 73" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M120 50C124.5 56.5 124.5 66.5 120 73" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Title & Tagline -->
+  <text x="296" y="198" fill="#FAFAFA" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="60" font-weight="800" letter-spacing="-1.5">AGYTaskChime</text>
+  <rect x="752" y="152" width="188" height="44" rx="22" fill="#27272A" stroke="#3F3F46" stroke-width="1.5"/>
+  <text x="846" y="181" text-anchor="middle" fill="#E4E4E7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" font-weight="600">task-chime</text>
+
+  <text x="296" y="256" fill="#A1A1AA" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="28" font-weight="500">
+    Zero-Token Task Chime Plugin for Google Antigravity
+  </text>
+
+  <!-- Waveform motif -->
+  <g transform="translate(116 340)">
+    <rect x="0" y="34" width="10" height="32" rx="5" fill="#3F3F46"/>
+    <rect x="22" y="20" width="10" height="60" rx="5" fill="#F59E0B" opacity="0.7"/>
+    <rect x="44" y="6" width="10" height="88" rx="5" fill="#F59E0B"/>
+    <rect x="66" y="24" width="10" height="52" rx="5" fill="#F59E0B" opacity="0.85"/>
+    <rect x="88" y="38" width="10" height="24" rx="5" fill="#3F3F46"/>
+    <rect x="110" y="14" width="10" height="72" rx="5" fill="#38BDF8"/>
+    <rect x="132" y="28" width="10" height="44" rx="5" fill="#38BDF8" opacity="0.8"/>
+    <rect x="154" y="40" width="10" height="20" rx="5" fill="#3F3F46"/>
+  </g>
+
+  <!-- Three event pills -->
+  <g transform="translate(320 356)">
+    <rect x="0" y="0" width="248" height="68" rx="16" fill="#121215" stroke="#F59E0B" stroke-opacity="0.45" stroke-width="2"/>
+    <circle cx="34" cy="34" r="9" fill="#F59E0B"/>
+    <text x="58" y="41" fill="#FAFAFA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700">Complete</text>
+
+    <rect x="272" y="0" width="248" height="68" rx="16" fill="#121215" stroke="#38BDF8" stroke-opacity="0.45" stroke-width="2"/>
+    <circle cx="306" cy="34" r="9" fill="#38BDF8"/>
+    <text x="330" y="41" fill="#FAFAFA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700">Question</text>
+
+    <rect x="544" y="0" width="248" height="68" rx="16" fill="#121215" stroke="#FB7185" stroke-opacity="0.45" stroke-width="2"/>
+    <circle cx="578" cy="34" r="9" fill="#FB7185"/>
+    <text x="602" y="41" fill="#FAFAFA" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="24" font-weight="700">Error</text>
+  </g>
+
+  <!-- Bottom highlights -->
+  <text x="116" y="532" fill="#E4E4E7" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="21">
+    0 Context Tokens   •   4 Built-in Themes   •   Windows / macOS / Linux   •   Pure Node.js ESM
+  </text>
+</svg>

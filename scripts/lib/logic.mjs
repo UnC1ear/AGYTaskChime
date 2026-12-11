@@ -82,6 +82,11 @@ function shouldNotify(kind, conversationId, elapsedMs, config, state, nowMs) {
 /**
  * Evaluates a hook payload against config and state without side effects.
  * Mutates the passed `state` object in place and sets `stateChanged` accordingly.
+ * @param {object} payload
+ * @param {object} config
+ * @param {object} state
+ * @param {number} [nowMs]
+ * @returns {{ action: 'none'|'notify', kind?: 'complete'|'error'|'question', elapsedMs?: number, title?: string, message?: string, stateChanged: boolean, output: object }}
  */
 export function evaluateHookEvent(payload, config, state, nowMs = Date.now()) {
   const eventName = payload?.hookEventName;

@@ -1,0 +1,36 @@
+name: Bug Report
+description: Report a bug or playback/notification issue in task-chime
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue! Please run `ctl.mjs doctor` and `ctl.mjs status` so we can diagnose playback or hook issues quickly.
+  - type: input
+    id: os
+    attributes:
+      label: Operating System
+      placeholder: e.g. Windows 11, macOS 15, Ubuntu 24.04
+    validations:
+      required: true
+  - type: input
+    id: node_version
+    attributes:
+      label: Node.js Version (`node -v`)
+      placeholder: e.g. v22.12.0
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the expected behavior and what actually happened.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Output of `ctl.mjs doctor` and `ctl.mjs status`
+      render: text
+      placeholder: Paste output from `node <plugin_dir>/scripts/ctl.mjs doctor` and `status`

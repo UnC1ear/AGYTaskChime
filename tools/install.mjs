@@ -4,21 +4,28 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const GLOBAL_PLUGINS_DIR = path.join(os.homedir(), '.gemini', 'config', 'plugins');
-const RUNTIME_ENTRIES = [
+export const RUNTIME_ENTRIES = Object.freeze([
   'plugin.json',
   'hooks.json',
   'assets',
   'scripts',
   'README.md',
-  'README_EN.md',
+  'README_ZH.md',
   'LICENSE',
-];
+]);
 
-function readPluginName() {
-  const manifestPath = path.join(REPO_ROOT, 'plugin.json');
+function getGlobalPluginsDir() {
+  const override = process.env.AGY_PLUGINS_DIR?.trim();
+  if (override) {
+    return path.resolve(override);
+  }
+  return path.join(os.homedir(), '.gemini', 'config', 'plugins');
+}
+
+export function readPluginName(repoRoot = REPO_ROOT) {
+  const manifestPath = path.join(repoRoot, 'plugin.json');
   if (!fs.existsSync(manifestPath)) {
-    throw new Error(`Missing plugin.json at repository root: ${REPO_ROOT}`);
+    throw new Error(`Missing plugin.json at repository root: ${repoRoot}`);
   }
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   const name = typeof manifest?.name === 'string' ? manifest.name.trim() : '';
@@ -27,13 +34,14 @@ function readPluginName() {
 
 function usage() {
   console.log(`Usage:
-  node tools/install.mjs [--copy | --link | --uninstall]
+  node tools/install.mjs [--copy | --link | --uninstall | --stage <dir>]
 
 Options:
-  --copy       Copy runtime plugin files into ~/.gemini/config/plugins/task-chime (default)
-  --link       Create a symlink / Windows directory junction to the repository root
-  --uninstall  Remove ~/.gemini/config/plugins/task-chime (preserves plugin_data)
-  -h, --help   Show this help message`);
+  --copy         Copy runtime plugin files into ~/.gemini/config/plugins/task-chime (default)
+  --link         Create a symlink / Windows directory junction to the repository root
+  --uninstall    Remove ~/.gemini/config/plugins/task-chime (preserves plugin_data)
+  --stage <dir>  Stage a clean runtime bundle into <dir>/task-chime for release packaging
+  -h, --help     Show this help message`);
 }
 
 function removeTarget(targetDir) {
@@ -60,7 +68,7 @@ function copyDirClean(src, dest) {
   }
 }
 
-function copyRuntimeEntries(srcRoot, destRoot) {
+export function copyRuntimeEntries(srcRoot, destRoot) {
   fs.mkdirSync(destRoot, { recursive: true });
   for (const entryName of RUNTIME_ENTRIES) {
     const srcPath = path.join(srcRoot, entryName);
@@ -75,19 +83,41 @@ function copyRuntimeEntries(srcRoot, destRoot) {
   }
 }
 
-function parseMode(args) {
-  const validFlags = new Set(['--copy', '--link', '--uninstall', '--help', '-h']);
-  const unknown = args.filter((a) => !validFlags.has(a));
-  if (unknown.length > 0) {
-    throw new Error(`Unrecognized argument(s): ${unknown.join(' ')}. Run "node tools/install.mjs --help" for usage.`);
+function parseCliArgs(args) {
+  let mode = null;
+  let stageDir = '';
+
+  const setMode = (next) => {
+    if (mode && mode !== next) {
+      throw new Error(`Conflicting options: --${mode} --${next}. Specify only one mode.`);
+    }
+    mode = next;
+  };
+
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--copy' || arg === '--link' || arg === '--uninstall') {
+      setMode(arg.slice(2));
+    } else if (arg === '--stage') {
+      setMode('stage');
+      const next = args[i + 1];
+      if (!next || next.startsWith('-')) {
+        throw new Error('Missing directory argument for --stage <dir>.');
+      }
+      stageDir = next;
+      i += 1;
+    } else if (arg.startsWith('--stage=')) {
+      setMode('stage');
+      stageDir = arg.slice('--stage='.length);
+      if (!stageDir) {
+        throw new Error('Missing directory argument for --stage=<dir>.');
+      }
+    } else if (arg !== '--help' && arg !== '-h') {
+      throw new Error(`Unrecognized argument(s): ${arg}. Run "node tools/install.mjs --help" for usage.`);
+    }
   }
 
-  const modeFlags = args.filter((a) => a === '--copy' || a === '--link' || a === '--uninstall');
-  if (modeFlags.length > 1) {
-    throw new Error(`Conflicting options: ${modeFlags.join(' ')}. Specify only one mode.`);
-  }
-
-  return modeFlags[0]?.slice(2) ?? 'copy';
+  return { mode: mode ?? 'copy', stageDir };
 }
 
 function main() {
@@ -97,9 +127,21 @@ function main() {
     return;
   }
 
-  const mode = parseMode(args);
+  const { mode, stageDir } = parseCliArgs(args);
   const pluginName = readPluginName();
-  const destDir = path.join(GLOBAL_PLUGINS_DIR, pluginName);
+
+  if (mode === 'stage') {
+    const targetParent = path.resolve(stageDir);
+    const stagedDest = path.join(targetParent, pluginName);
+    fs.mkdirSync(targetParent, { recursive: true });
+    removeTarget(stagedDest);
+    copyRuntimeEntries(REPO_ROOT, stagedDest);
+    console.log(`Staged runtime bundle ${REPO_ROOT} -> ${stagedDest}`);
+    return;
+  }
+
+  const globalPluginsDir = getGlobalPluginsDir();
+  const destDir = path.join(globalPluginsDir, pluginName);
 
   if (mode === 'uninstall') {
     if (!fs.existsSync(destDir)) {
@@ -111,7 +153,7 @@ function main() {
     return;
   }
 
-  fs.mkdirSync(GLOBAL_PLUGINS_DIR, { recursive: true });
+  fs.mkdirSync(globalPluginsDir, { recursive: true });
   removeTarget(destDir);
 
   if (mode === 'link') {
@@ -124,9 +166,12 @@ function main() {
   }
 }
 
-try {
-  main();
-} catch (err) {
-  console.error(`Error: ${err.message}`);
-  process.exit(1);
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  try {
+    main();
+  } catch (err) {
+    console.error(`Error: ${err.message}`);
+    process.exit(1);
+  }
 }

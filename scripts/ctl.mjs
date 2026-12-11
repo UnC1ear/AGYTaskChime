@@ -1,8 +1,11 @@
+#!/usr/bin/env node
 import fs from 'node:fs';
-import { playSound } from './lib/audio.mjs';
+import path from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import { checkAudioBackend, playSound } from './lib/audio.mjs';
 import { DEFAULT_CONFIG, loadConfig, resolveSoundPath, saveConfig } from './lib/config.mjs';
-import { sendDesktopNotification } from './lib/notify.mjs';
-import { getConfigPath, getDataDir, getPluginRoot, getStatePath } from './lib/paths.mjs';
+import { checkNotifyBackend, sendDesktopNotification } from './lib/notify.mjs';
+import { SOUND_THEMES, getConfigPath, getDataDir, getPluginRoot, getStatePath } from './lib/paths.mjs';
 import { loadState } from './lib/state.mjs';
 
 const VALID_EVENTS = new Set(['complete', 'error', 'question']);
@@ -36,22 +39,27 @@ Usage:
   node scripts/ctl.mjs <command> [options]
 
 Commands:
-  status                                   Show current configuration and resolved sound files
-  recent                                   List recently seen conversations (with index for mute/unmute)
-  test [complete|error|question] [--toast] Play a chime synchronously (default: complete)
-  mute <conversationId|index>              Mute chimes for a conversation (ID or index from "recent")
-  unmute <conversationId|index|--all>      Unmute a conversation or all conversations
-  muted                                    List muted conversation IDs
-  set enabled <on|off>                     Enable or disable all chimes
-  set threshold <seconds>                  Minimum turn duration in seconds (default: 10)
-  set toast <on|off>                       Enable or disable optional desktop toast notifications
-  set fully-idle <on|off>                  Require fullyIdle=true for normal completion (default: on)
+  status                                       Show current configuration and resolved sound files
+  doctor                                       Verify runtime environment, manifests, sounds, and OS backends
+  recent                                       List recently seen conversations (with index for mute/unmute)
+  test [complete|error|question|all] [--toast] Play a chime (or all 3) synchronously (default: complete)
+  mute <conversationId|index>                  Mute chimes for a conversation (ID or index from "recent")
+  unmute <conversationId|index|--all>          Unmute a conversation or all conversations
+  muted                                        List muted conversation IDs
+  set enabled <on|off>                         Enable or disable all chimes
+  set threshold <seconds>                      Minimum turn duration in seconds (default: 10)
+  set cooldown <ms>                            Minimum interval between chimes per conversation (default: 1500)
+  set theme <default|minimal|zen|retro>        Select built-in chime sound theme (default: default)
+  set toast <on|off>                           Enable or disable optional desktop toast notifications
+  set fully-idle <on|off>                      Require fullyIdle=true for normal completion (default: on)
+  set bypass <complete|error|question> <on|off>
+                                               Skip duration threshold for a specific event (or "set bypass none")
   set event <complete|error|question> <on|off>
-                                           Toggle a specific trigger event
+                                               Toggle a specific trigger event
   set sound <complete|error|question> <path|default|off>
-                                           Set custom audio file, "default", or "off"
-  reset                                    Reset config.json to defaults
-  help                                     Show this help message`);
+                                               Set custom audio file, "default", or "off"
+  reset                                        Reset config.json to defaults
+  help                                         Show this help message`);
 }
 
 function cmdStatus() {
@@ -69,9 +77,13 @@ function cmdStatus() {
   console.log('');
   console.log(`Enabled             : ${config.enabled ? 'on' : 'off'}`);
   console.log(`Min duration (s)    : ${config.minDurationSeconds}`);
+  console.log(`Cooldown (ms)       : ${config.cooldownMs}`);
+  console.log(`Sound theme         : ${config.theme}`);
   console.log(`Require fullyIdle   : ${config.requireFullyIdle ? 'on' : 'off'}`);
   console.log(`Desktop notification: ${config.desktopNotification ? 'on' : 'off'}`);
-  console.log(`Cooldown (ms)       : ${config.cooldownMs}`);
+  console.log(
+    `Bypass duration     : ${config.bypassDurationForEvents.length ? config.bypassDurationForEvents.join(', ') : '(none)'}`,
+  );
   console.log('');
   console.log('Events & Sounds:');
   for (const kind of ['complete', 'error', 'question']) {
@@ -120,22 +132,31 @@ function cmdRecent() {
   });
 }
 
-function cmdTest(args) {
+async function cmdTest(args) {
   const withToast = args.includes('--toast');
   const kindArg = args.find((a) => !a.startsWith('-')) ?? 'complete';
-  if (!VALID_EVENTS.has(kindArg)) {
-    throw new Error(`Invalid event kind "${kindArg}". Expected: complete, error, or question.`);
+  if (kindArg !== 'all' && !VALID_EVENTS.has(kindArg)) {
+    throw new Error(`Invalid event kind "${kindArg}". Expected: complete, error, question, or all.`);
   }
 
   const config = loadConfig(getConfigPath());
-  const soundPath = resolveSoundPath(kindArg, config, getPluginRoot());
-  if (!soundPath) {
-    console.log(`Sound for "${kindArg}" is disabled or missing.`);
-  } else {
-    console.log(`Playing ${kindArg}: ${soundPath}`);
-    const ok = playSound(soundPath, { sync: true });
-    if (!ok) {
-      throw new Error(`Audio player exited with failure for ${soundPath}`);
+  const pluginRoot = getPluginRoot();
+  const kindsToPlay = kindArg === 'all' ? ['complete', 'question', 'error'] : [kindArg];
+
+  for (let i = 0; i < kindsToPlay.length; i++) {
+    const kind = kindsToPlay[i];
+    const soundPath = resolveSoundPath(kind, config, pluginRoot);
+    if (!soundPath) {
+      console.log(`Sound for "${kind}" is disabled or missing.`);
+    } else {
+      console.log(`Playing ${kind} (theme: ${config.theme}): ${soundPath}`);
+      const ok = playSound(soundPath, { sync: true });
+      if (!ok) {
+        throw new Error(`Audio player exited with failure for ${soundPath}`);
+      }
+    }
+    if (i < kindsToPlay.length - 1) {
+      await delay(350);
     }
   }
 
@@ -221,6 +242,16 @@ function cmdSet(args) {
     const sec = Number(arg1);
     if (!Number.isFinite(sec) || sec < 0) throw new Error('Usage: set threshold <non-negative seconds>');
     config.minDurationSeconds = sec;
+  } else if (key === 'cooldown') {
+    const ms = Number(arg1);
+    if (!Number.isFinite(ms) || ms < 0) throw new Error('Usage: set cooldown <non-negative ms>');
+    config.cooldownMs = Math.round(ms);
+  } else if (key === 'theme') {
+    const theme = String(arg1 ?? '').trim().toLowerCase();
+    if (!SOUND_THEMES.includes(theme)) {
+      throw new Error(`Usage: set theme <${SOUND_THEMES.join('|')}>`);
+    }
+    config.theme = theme;
   } else if (key === 'toast') {
     const val = parseToggle(arg1);
     if (val === null) throw new Error('Usage: set toast <on|off>');
@@ -229,6 +260,22 @@ function cmdSet(args) {
     const val = parseToggle(arg1);
     if (val === null) throw new Error('Usage: set fully-idle <on|off>');
     config.requireFullyIdle = val;
+  } else if (key === 'bypass') {
+    if (arg1 === 'none') {
+      config.bypassDurationForEvents = [];
+    } else {
+      if (!VALID_EVENTS.has(arg1)) {
+        throw new Error('Usage: set bypass <complete|error|question> <on|off> | set bypass none');
+      }
+      const val = parseToggle(arg2);
+      if (val === null) {
+        throw new Error('Usage: set bypass <complete|error|question> <on|off> | set bypass none');
+      }
+      const current = new Set(config.bypassDurationForEvents);
+      if (val) current.add(arg1);
+      else current.delete(arg1);
+      config.bypassDurationForEvents = [...current];
+    }
   } else if (key === 'event') {
     if (!VALID_EVENTS.has(arg1)) throw new Error('Usage: set event <complete|error|question> <on|off>');
     const val = parseToggle(arg2);
@@ -259,18 +306,110 @@ function cmdReset() {
   console.log(`Reset configuration to defaults at ${configPath}`);
 }
 
-function main() {
+function cmdDoctor() {
+  const pluginRoot = getPluginRoot();
+  const dataDir = getDataDir();
+  const config = loadConfig(getConfigPath());
+  let failures = 0;
+  let warnings = 0;
+
+  const report = (level, label, detail) => {
+    const tag = `[${level}]`.padEnd(6);
+    console.log(`${tag} ${label}: ${detail}`);
+    if (level === 'FAIL') failures += 1;
+    if (level === 'WARN') warnings += 1;
+  };
+
+  // 1. Node.js runtime check
+  const major = Number(process.versions.node.split('.')[0]);
+  if (major >= 18) {
+    report('OK', 'Node.js', `v${process.versions.node}`);
+  } else {
+    report('FAIL', 'Node.js', `v${process.versions.node} (Node.js >= 18 required)`);
+  }
+
+  // 2. Manifest & hooks validation
+  for (const filename of ['plugin.json', 'hooks.json']) {
+    const fullPath = path.join(pluginRoot, filename);
+    if (!fs.existsSync(fullPath)) {
+      report('FAIL', filename, `Missing at ${fullPath}`);
+      continue;
+    }
+    try {
+      JSON.parse(fs.readFileSync(fullPath, 'utf8'));
+      report('OK', filename, fullPath);
+    } catch (err) {
+      report('FAIL', filename, `Invalid JSON (${err.message})`);
+    }
+  }
+
+  // 3. Windows symlink / junction check
+  if (process.platform === 'win32') {
+    try {
+      const stat = fs.lstatSync(pluginRoot);
+      if (stat.isSymbolicLink()) {
+        report(
+          'WARN',
+          'Install mode',
+          `Directory junction/symlink detected at ${pluginRoot}; Antigravity on Windows skips junctions. Reinstall with: node tools/install.mjs --copy`,
+        );
+      } else {
+        report('OK', 'Install mode', `Regular directory (${pluginRoot})`);
+      }
+    } catch (err) {
+      report('WARN', 'Install mode', `Could not inspect ${pluginRoot}: ${err.message}`);
+    }
+  }
+
+  // 4. Sound resolution for current theme/overrides
+  for (const kind of ['complete', 'error', 'question']) {
+    const resolved = resolveSoundPath(kind, config, pluginRoot);
+    if (resolved) {
+      report('OK', `Sound (${kind})`, resolved);
+    } else {
+      const spec = config.sounds[kind];
+      report('WARN', `Sound (${kind})`, spec === 'off' || spec === 'none' ? 'Muted by config' : `Missing (${spec})`);
+    }
+  }
+
+  // 5. OS audio & notification backends
+  const audioCheck = checkAudioBackend();
+  report(audioCheck.ok ? 'OK' : 'FAIL', 'Audio backend', `${audioCheck.backend} — ${audioCheck.hint}`);
+
+  const notifyCheck = checkNotifyBackend();
+  report(notifyCheck.ok ? 'OK' : 'WARN', 'Notify backend', `${notifyCheck.backend} — ${notifyCheck.hint}`);
+
+  // 6. Data directory writability
+  try {
+    fs.mkdirSync(dataDir, { recursive: true });
+    fs.accessSync(dataDir, fs.constants.W_OK);
+    report('OK', 'Data dir', dataDir);
+  } catch (err) {
+    report('WARN', 'Data dir', `Not writable (${dataDir}): ${err.message}`);
+  }
+
+  console.log('');
+  console.log(`Doctor summary: ${failures} failure(s), ${warnings} warning(s).`);
+  if (failures > 0) {
+    process.exitCode = 1;
+  }
+}
+
+async function main() {
   const [, , command = 'status', ...args] = process.argv;
 
   switch (command) {
     case 'status':
       cmdStatus();
       break;
+    case 'doctor':
+      cmdDoctor();
+      break;
     case 'recent':
       cmdRecent();
       break;
     case 'test':
-      cmdTest(args);
+      await cmdTest(args);
       break;
     case 'mute':
       cmdMute(args);
@@ -297,9 +436,7 @@ function main() {
   }
 }
 
-try {
-  main();
-} catch (err) {
+main().catch((err) => {
   console.error(`Error: ${err.message}`);
   process.exit(1);
-}
+});

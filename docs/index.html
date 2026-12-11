@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AGYTaskChime (task-chime) — Zero-Token Chimes for Google Antigravity</title>
+    <meta
+      name="description"
+      content="Zero-context-overhead, cross-platform notification chime and toast plugin for Google Antigravity. Audition all 4 synthesized sound themes live."
+    />
+    <style>
+      :root {
+        --bg: #09090b;
+        --surface: #18181b;
+        --surface-2: #121215;
+        --border: #27272a;
+        --border-hover: #3f3f46;
+        --text: #fafafa;
+        --muted: #a1a1aa;
+        --amber: #f59e0b;
+        --amber-soft: rgba(245, 158, 11, 0.14);
+        --sky: #38bdf8;
+        --sky-soft: rgba(56, 189, 248, 0.14);
+        --rose: #fb7185;
+        --rose-soft: rgba(251, 113, 133, 0.14);
+        --emerald: #34d399;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+        --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background:
+          radial-gradient(900px 420px at 18% -8%, rgba(245, 158, 11, 0.08), transparent 60%),
+          radial-gradient(820px 420px at 84% 0%, rgba(56, 189, 248, 0.08), transparent 60%),
+          var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .container {
+        max-width: 1020px;
+        margin: 0 auto;
+        padding: 28px 20px 72px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 44px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 700;
+        font-size: 15px;
+        letter-spacing: -0.01em;
+      }
+
+      .brand img {
+        width: 34px;
+        height: 34px;
+        display: block;
+      }
+
+      .brand-sub {
+        color: var(--muted);
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 2px 8px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--surface);
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .lang-switch {
+        display: inline-flex;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px;
+      }
+
+      .lang-btn {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 5px 11px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+
+      .lang-btn.active {
+        background: var(--border);
+        color: var(--text);
+      }
+
+      .btn-outline {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 7px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        transition: border-color 0.16s ease, background 0.16s ease;
+      }
+
+      .btn-outline:hover {
+        border-color: var(--border-hover);
+        background: #1f1f24;
+      }
+
+      .hero {
+        text-align: center;
+        max-width: 760px;
+        margin: 0 auto 48px;
+      }
+
+      .hero-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-family: var(--mono);
+        color: var(--amber);
+        background: var(--amber-soft);
+        border: 1px solid rgba(245, 158, 11, 0.28);
+        padding: 4px 12px;
+        border-radius: 999px;
+        margin-bottom: 18px;
+      }
+
+      h1 {
+        margin: 0 0 14px;
+        font-size: clamp(32px, 5vw, 48px);
+        line-height: 1.12;
+        letter-spacing: -0.03em;
+      }
+
+      .hero p {
+        margin: 0 auto 24px;
+        color: var(--muted);
+        font-size: 16px;
+        max-width: 620px;
+      }
+
+      .hero-cta {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 18px;
+        border-radius: 10px;
+        border: 1px solid rgba(245, 158, 11, 0.5);
+        background: var(--amber);
+        color: #09090b;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.15s ease, filter 0.15s ease;
+      }
+
+      .btn-primary:hover {
+        filter: brightness(1.06);
+        transform: translateY(-1px);
+      }
+
+      .section {
+        margin-top: 44px;
+      }
+
+      .section-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        margin-bottom: 16px;
+      }
+
+      .section-title {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: -0.02em;
+      }
+
+      .theme-tabs {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 4px;
+      }
+
+      .theme-btn {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+        padding: 6px 13px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.16s ease;
+      }
+
+      .theme-btn:hover {
+        color: var(--text);
+      }
+
+      .theme-btn.active {
+        background: var(--border);
+        color: var(--text);
+      }
+
+      .chime-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      @media (max-width: 780px) {
+        .chime-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .chime-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 16px;
+        transition: border-color 0.18s ease, transform 0.18s ease;
+      }
+
+      .chime-card:hover {
+        border-color: var(--border-hover);
+        transform: translateY(-2px);
+      }
+
+      .chime-card.playing {
+        border-color: var(--amber);
+      }
+
+      .chime-card[data-kind='question'].playing {
+        border-color: var(--sky);
+      }
+
+      .chime-card[data-kind='error'].playing {
+        border-color: var(--rose);
+      }
+
+      .chime-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 3px 10px;
+        border-radius: 999px;
+      }
+
+      .badge.complete {
+        color: var(--amber);
+        background: var(--amber-soft);
+      }
+
+      .badge.question {
+        color: var(--sky);
+        background: var(--sky-soft);
+      }
+
+      .badge.error {
+        color: var(--rose);
+        background: var(--rose-soft);
+      }
+
+      .wave {
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 3px;
+        height: 18px;
+      }
+
+      .wave span {
+        display: block;
+        width: 3px;
+        height: 6px;
+        border-radius: 2px;
+        background: var(--border-hover);
+        transition: background 0.15s ease;
+      }
+
+      .chime-card.playing .wave span {
+        background: var(--amber);
+        animation: bounce 0.65s ease-in-out infinite;
+      }
+
+      .chime-card[data-kind='question'].playing .wave span {
+        background: var(--sky);
+      }
+
+      .chime-card[data-kind='error'].playing .wave span {
+        background: var(--rose);
+      }
+
+      .chime-card.playing .wave span:nth-child(2) {
+        animation-delay: 0.12s;
+      }
+      .chime-card.playing .wave span:nth-child(3) {
+        animation-delay: 0.24s;
+      }
+      .chime-card.playing .wave span:nth-child(4) {
+        animation-delay: 0.36s;
+      }
+
+      @keyframes bounce {
+        0%,
+        100% {
+          height: 5px;
+        }
+        50% {
+          height: 18px;
+        }
+      }
+
+      .chime-title {
+        margin: 0 0 4px;
+        font-size: 17px;
+      }
+
+      .chime-desc {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13.5px;
+      }
+
+      .chime-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-top: 12px;
+        border-top: 1px solid var(--border);
+      }
+
+      .chime-notes {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .play-btn {
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+        padding: 7px 14px;
+        border-radius: 9px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+
+      .play-btn:hover {
+        border-color: var(--border-hover);
+        background: #222228;
+      }
+
+      .install-box {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px;
+      }
+
+      .install-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .install-tab {
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .install-tab.active {
+        border-color: rgba(56, 189, 248, 0.45);
+        color: var(--sky);
+        background: var(--sky-soft);
+      }
+
+      .code-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        background: #0b0b0e;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+
+      .code-row pre {
+        margin: 0;
+        font-family: var(--mono);
+        font-size: 13px;
+        color: #e4e4e7;
+        overflow-x: auto;
+        white-space: pre-wrap;
+        word-break: break-all;
+      }
+
+      .copy-btn {
+        flex-shrink: 0;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .copy-btn.copied {
+        border-color: rgba(52, 211, 153, 0.5);
+        color: var(--emerald);
+      }
+
+      .install-note {
+        margin: 10px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      @media (max-width: 680px) {
+        .feature-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .feature-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 20px;
+      }
+
+      .feature-card h3 {
+        margin: 0 0 6px;
+        font-size: 16px;
+      }
+
+      .feature-card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+
+      footer {
+        margin-top: 56px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+
+      .status-banner {
+        margin-top: 10px;
+        min-height: 20px;
+        font-size: 13px;
+        color: var(--rose);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header class="topbar">
+        <a class="brand" href="https://github.com/UnC1ear/AGYTaskChime" target="_blank" rel="noreferrer">
+          <img id="brand-logo" alt="AGYTaskChime logo" />
+          <span>AGYTaskChime</span>
+          <span class="brand-sub">task-chime</span>
+        </a>
+        <div class="topbar-actions">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button class="lang-btn active" data-lang="en">EN</button>
+            <button class="lang-btn" data-lang="zh">中文</button>
+          </div>
+          <a class="btn-outline" href="https://github.com/UnC1ear/AGYTaskChime" target="_blank" rel="noreferrer">
+            GitHub
+          </a>
+        </div>
+      </header>
+
+      <section class="hero">
+        <div class="hero-pill" data-i18n="heroPill">0 Context Tokens • Pure Node.js ESM</div>
+        <h1 data-i18n="heroTitle">Know the instant Antigravity finishes or needs you.</h1>
+        <p data-i18n="heroDesc">
+          Native lifecycle hooks play crisp synthesized chimes and optional desktop toasts when a task completes, hits an
+          error, or asks a question — without injecting a single token into your conversation.
+        </p>
+        <div class="hero-cta">
+          <button class="btn-primary" id="play-all-btn" data-i18n="playAllBtn">▶ Audition Current Theme</button>
+          <a
+            class="btn-outline"
+            href="https://github.com/UnC1ear/AGYTaskChime/releases/latest"
+            target="_blank"
+            rel="noreferrer"
+            data-i18n="releaseBtn"
+          >
+            Download Latest Release
+          </a>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="auditionTitle">Interactive Chime Preview</h2>
+          <div class="theme-tabs" role="tablist" aria-label="Sound theme">
+            <button class="theme-btn active" data-theme="default">Default</button>
+            <button class="theme-btn" data-theme="minimal">Minimal</button>
+            <button class="theme-btn" data-theme="zen">Zen</button>
+            <button class="theme-btn" data-theme="retro">Retro</button>
+          </div>
+        </div>
+
+        <div class="chime-grid">
+          <article class="chime-card" data-kind="complete">
+            <div>
+              <div class="chime-top">
+                <span class="badge complete">complete</span>
+                <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+              </div>
+              <h3 class="chime-title" data-i18n="completeTitle">Task Complete</h3>
+              <p class="chime-desc" data-i18n="completeDesc">
+                Plays on normal Stop when turn duration meets threshold and background tasks are idle.
+              </p>
+            </div>
+            <div class="chime-foot">
+              <span class="chime-notes" data-note="complete">C5 → E5 → G5</span>
+              <button class="play-btn" data-play="complete" data-i18n="playBtn">▶ Play</button>
+            </div>
+          </article>
+
+          <article class="chime-card" data-kind="question">
+            <div>
+              <div class="chime-top">
+                <span class="badge question">question</span>
+                <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+              </div>
+              <h3 class="chime-title" data-i18n="questionTitle">Input Needed</h3>
+              <p class="chime-desc" data-i18n="questionDesc">
+                Triggers on ask_question so you never leave an agent blocked waiting for confirmation.
+              </p>
+            </div>
+            <div class="chime-foot">
+              <span class="chime-notes" data-note="question">D5 → A5</span>
+              <button class="play-btn" data-play="question" data-i18n="playBtn">▶ Play</button>
+            </div>
+          </article>
+
+          <article class="chime-card" data-kind="error">
+            <div>
+              <div class="chime-top">
+                <span class="badge error">error</span>
+                <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+              </div>
+              <h3 class="chime-title" data-i18n="errorTitle">Error / Limit Reached</h3>
+              <p class="chime-desc" data-i18n="errorDesc">
+                Alerts on tool errors or budget limits, even when background subagents are still active.
+              </p>
+            </div>
+            <div class="chime-foot">
+              <span class="chime-notes" data-note="error">E4 → C4</span>
+              <button class="play-btn" data-play="error" data-i18n="playBtn">▶ Play</button>
+            </div>
+          </article>
+        </div>
+        <div class="status-banner" id="audio-status" role="status"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="installTitle">One-Line Quick Install</h2>
+        </div>
+        <div class="install-box">
+          <div class="install-tabs" role="tablist">
+            <button class="install-tab active" data-install="ps1">Windows PowerShell</button>
+            <button class="install-tab" data-install="sh">macOS / Linux</button>
+            <button class="install-tab" data-install="clone">Git Clone</button>
+            <button class="install-tab" data-install="theme" data-i18n="switchThemeTab">Switch Theme</button>
+          </div>
+          <div class="code-row">
+            <pre id="install-code"></pre>
+            <button class="copy-btn" id="copy-btn" data-i18n="copyBtn">Copy</button>
+          </div>
+          <p class="install-note" id="install-note"></p>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2 class="section-title" data-i18n="whyTitle">Why task-chime?</h2>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-card">
+            <h3 data-i18n="f1Title">Zero Context Overhead</h3>
+            <p data-i18n="f1Desc">
+              Ships only plugin.json and hooks.json — no skills, rules, or MCP tool schemas consume your context window.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h3 data-i18n="f2Title">Smart Anti-Spam Filtering</h3>
+            <p data-i18n="f2Desc">
+              Skips quick Q&A turns, ignores USER_CANCELED, respects fullyIdle, and resets turn timing after ask_question.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h3 data-i18n="f3Title">Zero External Dependencies</h3>
+            <p data-i18n="f3Desc">
+              Pure Node.js ESM with 12 synthesized 44.1 kHz WAV chimes across 4 built-in themes. No npm install required.
+            </p>
+          </div>
+          <div class="feature-card">
+            <h3 data-i18n="f4Title">Concurrent Sound + OS Toasts</h3>
+            <p data-i18n="f4Desc">
+              Optional native notifications on Windows, macOS, and Linux launch in parallel with audio before hook exit.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span>AGYTaskChime (<code>task-chime</code>) • MIT License</span>
+        <span>
+          <a href="https://github.com/UnC1ear/AGYTaskChime" target="_blank" rel="noreferrer">Repository</a> ·
+          <a href="https://github.com/UnC1ear/AGYTaskChime/releases" target="_blank" rel="noreferrer">Releases</a>
+        </span>
+      </footer>
+    </div>
+
+    <script>
+      const ASSETS_BASE = window.location.pathname.includes('/docs/') ? '../assets' : './assets';
+      document.getElementById('brand-logo').src = `${ASSETS_BASE}/logo.svg`;
+
+      const THEME_NOTES = {
+        default: { complete: 'C5 → E5 → G5 (~0.65s)', question: 'D5 → A5 (~0.45s)', error: 'E4 → C4 (~0.55s)' },
+        minimal: { complete: 'A5 → E6 (~0.32s)', question: 'G5 tap (~0.25s)', error: 'C4 → A3 (~0.36s)' },
+        zen: { complete: 'C4 → G4 → D5 (~0.85s)', question: 'E4 → B4 (~0.68s)', error: 'D4 → A3 (~0.75s)' },
+        retro: { complete: 'C5→E5→G5→C6 (~0.48s)', question: 'B4 → E5 (~0.36s)', error: 'G4→E4→C4 (~0.42s)' },
+      };
+
+      const I18N = {
+        en: {
+          heroPill: '0 Context Tokens • Pure Node.js ESM',
+          heroTitle: 'Know the instant Antigravity finishes or needs you.',
+          heroDesc:
+            'Native lifecycle hooks play crisp synthesized chimes and optional desktop toasts when a task completes, hits an error, or asks a question — without injecting a single token into your conversation.',
+          playAllBtn: '▶ Audition Current Theme',
+          releaseBtn: 'Download Latest Release',
+          auditionTitle: 'Interactive Chime Preview',
+          completeTitle: 'Task Complete',
+          completeDesc: 'Plays on normal Stop when turn duration meets threshold and background tasks are idle.',
+          questionTitle: 'Input Needed',
+          questionDesc: 'Triggers on ask_question so you never leave an agent blocked waiting for confirmation.',
+          errorTitle: 'Error / Limit Reached',
+          errorDesc: 'Alerts on tool errors or budget limits, even when background subagents are still active.',
+          playBtn: '▶ Play',
+          installTitle: 'One-Line Quick Install',
+          switchThemeTab: 'Switch Theme',
+          copyBtn: 'Copy',
+          copiedBtn: 'Copied!',
+          whyTitle: 'Why task-chime?',
+          f1Title: 'Zero Context Overhead',
+          f1Desc: 'Ships only plugin.json and hooks.json — no skills, rules, or MCP tool schemas consume your context window.',
+          f2Title: 'Smart Anti-Spam Filtering',
+          f2Desc: 'Skips quick Q&A turns, ignores USER_CANCELED, respects fullyIdle, and resets turn timing after ask_question.',
+          f3Title: 'Zero External Dependencies',
+          f3Desc: 'Pure Node.js ESM with 12 synthesized 44.1 kHz WAV chimes across 4 built-in themes. No npm install required.',
+          f4Title: 'Concurrent Sound + OS Toasts',
+          f4Desc: 'Optional native notifications on Windows, macOS, and Linux launch in parallel with audio before hook exit.',
+          installNotes: {
+            ps1: 'Downloads the latest release zip (or main archive), installs to %USERPROFILE%\\.gemini\\config\\plugins\\task-chime, and runs doctor.',
+            sh: 'Installs runtime files into ~/.gemini/config/plugins/task-chime and runs environment diagnostics.',
+            clone: 'Clones directly into Antigravity global plugins directory (update anytime with git pull).',
+            theme: 'Switch to any built-in theme (default, minimal, zen, retro) via CLI.',
+          },
+        },
+        zh: {
+          heroPill: '0 上下文 Token • 纯 Node.js ESM',
+          heroTitle: '不错过 Antigravity 每次完成、提问或报错的瞬间。',
+          heroDesc:
+            '通过原生生命周期 Hook 播放合成提示音与可选桌面弹窗，不加载任何 Skill、Rule 或 MCP Server，对话上下文零占用。',
+          playAllBtn: '▶ 连播试听当前主题',
+          releaseBtn: '下载最新 Release',
+          auditionTitle: '在线试听内置音效',
+          completeTitle: '任务正常完成',
+          completeDesc: '满足耗时阈值且后台任务与子 Agent 均已空闲（fullyIdle）时播放。',
+          questionTitle: '等待用户输入',
+          questionDesc: '触发 ask_question 工具时提醒，切出窗口也不会遗漏确认请求。',
+          errorTitle: '异常或达到上限',
+          errorDesc: '发生错误或触发调用/预算上限时提醒，即使存在后台任务也会立即播报。',
+          playBtn: '▶ 试听',
+          installTitle: '一行命令快速安装',
+          switchThemeTab: '切换音效主题',
+          copyBtn: '复制',
+          copiedBtn: '已复制',
+          whyTitle: '核心优势',
+          f1Title: '零上下文占用',
+          f1Desc: '仅包含 plugin.json 与 hooks.json，不向会话注入系统提示词、规则或工具定义。',
+          f2Title: '智能防打扰',
+          f2Desc: '自动过滤短问答，忽略 USER_CANCELED，支持单对话静音与回答后重置计时。',
+          f3Title: '零外部依赖',
+          f3Desc: '纯 Node.js 合成 4 套共 12 个 44.1 kHz WAV 提示音，无需 npm install。',
+          f4Title: '声画同步通知',
+          f4Desc: '支持 Windows / macOS / Linux 原生桌面弹窗，并与音频并发执行、无感等待。',
+          installNotes: {
+            ps1: '自动下载最新 Release（或 main 压缩包）安装到 %USERPROFILE%\\.gemini\\config\\plugins\\task-chime 并执行 doctor 自检。',
+            sh: '自动安装运行时文件到 ~/.gemini/config/plugins/task-chime 并运行环境自检。',
+            clone: '直接克隆到全局插件目录（后续只需 git pull 即可更新）。',
+            theme: '通过 CLI 一键切换内置音效主题（default / minimal / zen / retro）。',
+          },
+        },
+      };
+
+      const INSTALL_SNIPPETS = {
+        ps1: 'irm https://raw.githubusercontent.com/UnC1ear/AGYTaskChime/main/tools/install.ps1 | iex',
+        sh: 'curl -fsSL https://raw.githubusercontent.com/UnC1ear/AGYTaskChime/main/tools/install.sh | sh',
+        clone: 'git clone https://github.com/UnC1ear/AGYTaskChime.git ~/.gemini/config/plugins/task-chime',
+        theme: 'node ~/.gemini/config/plugins/task-chime/scripts/ctl.mjs set theme minimal',
+      };
+
+      let currentLang = 'en';
+      let currentTheme = 'default';
+      let currentInstall = 'ps1';
+      let activeAudio = null;
+
+      function soundUrl(theme, kind) {
+        return theme === 'default'
+          ? `${ASSETS_BASE}/sounds/${kind}.wav`
+          : `${ASSETS_BASE}/sounds/themes/${theme}/${kind}.wav`;
+      }
+
+      function clearPlayingCards() {
+        document.querySelectorAll('.chime-card.playing').forEach((el) => el.classList.remove('playing'));
+      }
+
+      async function playChime(kind) {
+        const statusEl = document.getElementById('audio-status');
+        statusEl.textContent = '';
+
+        if (activeAudio) {
+          activeAudio.pause();
+          activeAudio = null;
+          clearPlayingCards();
+        }
+
+        const card = document.querySelector(`.chime-card[data-kind="${kind}"]`);
+        const audio = new Audio(soundUrl(currentTheme, kind));
+        activeAudio = audio;
+        if (card) card.classList.add('playing');
+
+        return new Promise((resolve) => {
+          const done = () => {
+            if (card) card.classList.remove('playing');
+            if (activeAudio === audio) activeAudio = null;
+            resolve();
+          };
+          audio.addEventListener('ended', done, { once: true });
+          audio.addEventListener(
+            'error',
+            () => {
+              statusEl.textContent =
+                currentLang === 'zh'
+                  ? `音频加载失败：${soundUrl(currentTheme, kind)}`
+                  : `Failed to load audio: ${soundUrl(currentTheme, kind)}`;
+              done();
+            },
+            { once: true },
+          );
+          audio.play().catch((err) => {
+            statusEl.textContent = err?.message || 'Playback blocked by browser.';
+            done();
+          });
+        });
+      }
+
+      function renderLang() {
+        const dict = I18N[currentLang];
+        document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+        document.querySelectorAll('[data-i18n]').forEach((el) => {
+          const key = el.getAttribute('data-i18n');
+          if (dict[key]) el.textContent = dict[key];
+        });
+        document.getElementById('install-note').textContent = dict.installNotes[currentInstall];
+      }
+
+      function renderTheme() {
+        const notes = THEME_NOTES[currentTheme];
+        for (const kind of ['complete', 'question', 'error']) {
+          const el = document.querySelector(`[data-note="${kind}"]`);
+          if (el) el.textContent = notes[kind];
+        }
+        INSTALL_SNIPPETS.theme = `node ~/.gemini/config/plugins/task-chime/scripts/ctl.mjs set theme ${currentTheme}`;
+        if (currentInstall === 'theme') {
+          document.getElementById('install-code').textContent = INSTALL_SNIPPETS.theme;
+        }
+      }
+
+      function renderInstall() {
+        document.getElementById('install-code').textContent = INSTALL_SNIPPETS[currentInstall];
+        document.getElementById('install-note').textContent = I18N[currentLang].installNotes[currentInstall];
+      }
+
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentLang = btn.dataset.lang;
+          document.querySelectorAll('.lang-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          renderLang();
+        });
+      });
+
+      document.querySelectorAll('.theme-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentTheme = btn.dataset.theme;
+          document.querySelectorAll('.theme-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          renderTheme();
+        });
+      });
+
+      document.querySelectorAll('.install-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentInstall = btn.dataset.install;
+          document.querySelectorAll('.install-tab').forEach((b) => b.classList.toggle('active', b === btn));
+          renderInstall();
+        });
+      });
+
+      document.querySelectorAll('[data-play]').forEach((btn) => {
+        btn.addEventListener('click', () => playChime(btn.dataset.play));
+      });
+
+      document.getElementById('play-all-btn').addEventListener('click', async () => {
+        for (const kind of ['complete', 'question', 'error']) {
+          await playChime(kind);
+          await new Promise((r) => setTimeout(r, 260));
+        }
+      });
+
+      document.getElementById('copy-btn').addEventListener('click', async () => {
+        const copyBtn = document.getElementById('copy-btn');
+        const text = document.getElementById('install-code').textContent;
+        try {
+          await navigator.clipboard.writeText(text);
+          copyBtn.classList.add('copied');
+          copyBtn.textContent = I18N[currentLang].copiedBtn;
+          setTimeout(() => {
+            copyBtn.classList.remove('copied');
+            copyBtn.textContent = I18N[currentLang].copyBtn;
+          }, 1500);
+        } catch {
+          // Clipboard API unavailable
+        }
+      });
+
+      renderLang();
+      renderTheme();
+      renderInstall();
+    </script>
+  </body>
+</html>

@@ -6,6 +6,10 @@ import { getStatePath } from './paths.mjs';
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_RECENT_ITEMS = 20;
 
+/**
+ * Creates a fresh empty state object.
+ * @returns {{ turns: object, lastNotifiedAt: object, recent: Array, lastPlayback: object|null }}
+ */
 export function createEmptyState() {
   return {
     turns: {},

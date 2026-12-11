@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { getConfigPath, getDefaultSoundPath, getPluginRoot } from './paths.mjs';
+import { SOUND_THEMES, getConfigPath, getDefaultSoundPath, getPluginRoot } from './paths.mjs';
 
 export const DEFAULT_CONFIG = Object.freeze({
   enabled: true,
@@ -9,6 +9,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   requireFullyIdle: true,
   desktopNotification: false,
   cooldownMs: 1500,
+  theme: 'default',
   events: {
     complete: true,
     error: true,
@@ -48,6 +49,11 @@ export function writeJsonAtomic(filePath, data) {
   }
 }
 
+function normalizeTheme(rawTheme) {
+  const candidate = typeof rawTheme === 'string' ? rawTheme.trim().toLowerCase() : '';
+  return SOUND_THEMES.includes(candidate) ? candidate : DEFAULT_CONFIG.theme;
+}
+
 function mergeConfig(raw) {
   const obj = raw && typeof raw === 'object' ? raw : {};
   const minDur = Number(obj.minDurationSeconds);
@@ -60,6 +66,7 @@ function mergeConfig(raw) {
     desktopNotification:
       typeof obj.desktopNotification === 'boolean' ? obj.desktopNotification : DEFAULT_CONFIG.desktopNotification,
     cooldownMs: Number.isFinite(cooldown) && cooldown >= 0 ? cooldown : DEFAULT_CONFIG.cooldownMs,
+    theme: normalizeTheme(obj.theme),
     events: {
       complete: typeof obj.events?.complete === 'boolean' ? obj.events.complete : DEFAULT_CONFIG.events.complete,
       error: typeof obj.events?.error === 'boolean' ? obj.events.error : DEFAULT_CONFIG.events.error,
@@ -81,6 +88,7 @@ function mergeConfig(raw) {
 
 /**
  * Loads config.json merged with DEFAULT_CONFIG; falls back cleanly on missing or invalid JSON.
+ * @param {string} [configPath]
  */
 export function loadConfig(configPath = getConfigPath()) {
   try {
@@ -95,6 +103,11 @@ export function loadConfig(configPath = getConfigPath()) {
   }
 }
 
+/**
+ * Normalizes and persists config.json atomically.
+ * @param {object} config
+ * @param {string} [configPath]
+ */
 export function saveConfig(config, configPath = getConfigPath()) {
   const normalized = mergeConfig(config);
   writeJsonAtomic(configPath, normalized);
@@ -104,17 +117,23 @@ export function saveConfig(config, configPath = getConfigPath()) {
 /**
  * Resolves a configured sound specifier ("default", "off"/"none", ~/..., relative, or absolute path).
  * Returns null if muted or missing on disk.
+ * @param {'complete'|'error'|'question'} eventKind
+ * @param {object} config
+ * @param {string} [pluginRoot]
+ * @returns {string|null}
  */
 export function resolveSoundPath(eventKind, config, pluginRoot = getPluginRoot()) {
   const spec = (config?.sounds?.[eventKind] ?? 'default').trim();
-  if (!spec || spec === 'off' || spec === 'none') {
-    return spec === 'off' || spec === 'none'
-      ? null
-      : existingOrNull(getDefaultSoundPath(eventKind, pluginRoot));
+  if (spec === 'off' || spec === 'none') {
+    return null;
   }
 
-  if (spec === 'default') {
-    return existingOrNull(getDefaultSoundPath(eventKind, pluginRoot));
+  if (!spec || spec === 'default') {
+    const theme = normalizeTheme(config?.theme);
+    return (
+      existingOrNull(getDefaultSoundPath(eventKind, pluginRoot, theme)) ??
+      existingOrNull(getDefaultSoundPath(eventKind, pluginRoot, 'default'))
+    );
   }
 
   let candidate = spec;

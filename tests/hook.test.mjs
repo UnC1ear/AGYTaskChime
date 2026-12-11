@@ -7,7 +7,7 @@ import test from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { DEFAULT_CONFIG, loadConfig, resolveSoundPath, saveConfig } from '../scripts/lib/config.mjs';
 import { evaluateHookEvent } from '../scripts/lib/logic.mjs';
-import { getDataDir, getPluginRoot, normalizeFsPath } from '../scripts/lib/paths.mjs';
+import { SOUND_THEMES, getDataDir, getPluginRoot, normalizeFsPath } from '../scripts/lib/paths.mjs';
 import { createEmptyState, loadState } from '../scripts/lib/state.mjs';
 
 const TESTS_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -287,13 +287,74 @@ test('Per-conversation mute and cooldown filter duplicate or muted chimes', () =
   assert.equal(withinCooldown.action, 'none');
 });
 
-test('Bundled default WAV sound files exist and resolve cleanly', () => {
-  const config = makeConfig();
-  for (const kind of ['complete', 'error', 'question']) {
-    const resolved = resolveSoundPath(kind, config, PLUGIN_ROOT);
-    assert.ok(resolved, `Expected resolved path for ${kind}`);
-    const header = fs.readFileSync(resolved).subarray(0, 4).toString('ascii');
-    assert.equal(header, 'RIFF');
+test('Bundled default WAV sound files exist across all themes and fallback cleanly', () => {
+  for (const theme of SOUND_THEMES) {
+    const config = makeConfig({ theme });
+    for (const kind of ['complete', 'error', 'question']) {
+      const resolved = resolveSoundPath(kind, config, PLUGIN_ROOT);
+      assert.ok(resolved, `Expected resolved path for theme=${theme}, kind=${kind}`);
+      const header = fs.readFileSync(resolved).subarray(0, 4).toString('ascii');
+      assert.equal(header, 'RIFF');
+    }
+  }
+
+  // Unknown theme falls back cleanly to default
+  const fallbackCfg = makeConfig({ theme: 'nonexistent-theme' });
+  const fallbackPath = resolveSoundPath('complete', fallbackCfg, PLUGIN_ROOT);
+  assert.equal(fallbackPath, path.join(PLUGIN_ROOT, 'assets', 'sounds', 'complete.wav'));
+});
+
+test('bypassDurationForEvents skips minDurationSeconds threshold', () => {
+  const config = makeConfig({
+    minDurationSeconds: 10,
+    bypassDurationForEvents: ['error', 'question'],
+  });
+  const state = createEmptyState();
+  state.turns['conv-b'] = { startedAt: 1000 };
+
+  const quickErr = evaluateHookEvent(
+    {
+      hookEventName: 'Stop',
+      conversationId: 'conv-b',
+      terminationReason: 'ERROR',
+      error: 'Immediate failure',
+    },
+    config,
+    state,
+    2000,
+  );
+  assert.equal(quickErr.action, 'notify');
+  assert.equal(quickErr.kind, 'error');
+
+  state.turns['conv-q'] = { startedAt: 1000 };
+  const quickQuestion = evaluateHookEvent(
+    {
+      hookEventName: 'PreToolUse',
+      conversationId: 'conv-q',
+      toolCall: { name: 'ask_question' },
+    },
+    config,
+    state,
+    2500,
+  );
+  assert.equal(quickQuestion.action, 'notify');
+  assert.equal(quickQuestion.kind, 'question');
+});
+
+test('hook.mjs subprocess fails open on empty or malformed stdin', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'task-chime-failopen-'));
+  try {
+    const env = { ...process.env, PLUGIN_ROOT, PLUGIN_DATA: tempDir };
+    for (const badInput of ['', 'not-json{']) {
+      const stdout = execFileSync(process.execPath, [HOOK_SCRIPT], {
+        input: badInput,
+        env,
+        encoding: 'utf8',
+      });
+      assert.deepEqual(JSON.parse(stdout.trim()), {});
+    }
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
   }
 });
 

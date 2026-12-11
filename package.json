@@ -1,0 +1,41 @@
+{
+  "name": "agy-task-chime",
+  "version": "1.0.0",
+  "description": "Zero-context-overhead, cross-platform notification chime and toast plugin for Google Antigravity (task-chime).",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "task-chime": "./scripts/ctl.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "generate-sounds": "node tools/generate-sounds.mjs",
+    "install-plugin": "node tools/install.mjs --copy",
+    "uninstall-plugin": "node tools/install.mjs --uninstall",
+    "doctor": "node scripts/ctl.mjs doctor",
+    "stage-release": "node tools/install.mjs --stage dist"
+  },
+  "keywords": [
+    "antigravity",
+    "google-antigravity",
+    "antigravity-plugin",
+    "hooks",
+    "notification",
+    "chime",
+    "sound",
+    "audio",
+    "toast",
+    "zero-dependencies"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/UnC1ear/AGYTaskChime.git"
+  },
+  "homepage": "https://github.com/UnC1ear/AGYTaskChime#readme",
+  "bugs": {
+    "url": "https://github.com/UnC1ear/AGYTaskChime/issues"
+  }
+}
