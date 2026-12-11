@@ -1,6 +1,6 @@
 {
   "name": "agy-task-chime",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Zero-context-overhead, cross-platform notification chime and toast plugin for Google Antigravity (task-chime).",
   "type": "module",
   "license": "MIT",

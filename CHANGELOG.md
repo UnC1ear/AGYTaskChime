@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-11
+
 ### Added
 - Four built-in synthesized WAV sound themes (`default`, `minimal`, `zen`, `retro`) selectable via `config.json` (`theme`) or `ctl.mjs set theme <name>`.
 - New CLI capabilities in `scripts/ctl.mjs`: `doctor`, `test all`, `set theme`, `set cooldown`, and `set bypass`.
@@ -20,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Promoted English documentation to `README.md` and moved Chinese documentation to `README_ZH.md`.
 
-## [1.0.0] - 2026-04-12
+## [1.0.0] - 2026-12-11
 
 ### Added
 - Initial release of `task-chime` (`AGYTaskChime`) with zero-context lifecycle hooks (`PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`).
