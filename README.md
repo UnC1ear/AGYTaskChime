@@ -2,6 +2,7 @@
   <img src="plugins/task-chime/assets/logo.svg" alt="AGYTaskChime Logo" width="88" height="88" />
   <h1>AGYTaskChime</h1>
   <p>面向 Google Antigravity 的零上下文占用、跨平台任务提示音插件仓库（当前内置插件：<code>task-chime</code>）</p>
+  <p><strong>简体中文</strong> | <a href="./README_EN.md">English</a> · <a href="./LICENSE">MIT License</a></p>
 </div>
 
 ---
@@ -182,7 +183,8 @@ AGYTaskChime/
     └── task-chime/
         ├── plugin.json              # Antigravity 插件清单
         ├── hooks.json               # 生命周期 Hook 定义
-        ├── README.md                # 插件包内说明文档
+        ├── README.md                # 插件包内说明文档（中文）
+        ├── README_EN.md             # 插件包内说明文档（English）
         ├── assets/
         │   ├── logo.svg             # 插件图标
         │   └── sounds/              # 内置 WAV 提示音
@@ -223,3 +225,7 @@ node plugins/task-chime/scripts/generate-sounds.mjs
 
 **3. 为什么 Windows 上 `--link` 后 Antigravity 插件列表里看不到？**
 Antigravity 在 Windows 下的插件扫描器不会遍历目录 Junction，请使用 `node scripts/install.mjs task-chime --copy` 安装。
+
+## 开源协议
+
+本项目基于 [MIT License](./LICENSE) 开源。

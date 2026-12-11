@@ -1,5 +1,7 @@
 # Task Chime (`task-chime`)
 
+**简体中文** | [English](./README_EN.md)
+
 零上下文占用、跨平台、零第三方依赖的 Antigravity 任务提示音插件。
 
 源码仓库：[UnC1ear/AGYTaskChime](https://github.com/UnC1ear/AGYTaskChime)
@@ -96,3 +98,7 @@ node --test scripts/hook.test.mjs
 # 重新生成内置 WAV 提示音
 node scripts/generate-sounds.mjs
 ```
+
+## 开源协议
+
+基于 [MIT License](../../LICENSE) 开源。
