@@ -5,6 +5,7 @@
   <p>
     <a href="https://github.com/UnC1ear/AGYTaskChime/actions/workflows/ci.yml"><img src="https://github.com/UnC1ear/AGYTaskChime/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
     <a href="https://github.com/UnC1ear/AGYTaskChime/releases"><img src="https://img.shields.io/github/v/release/UnC1ear/AGYTaskChime" alt="Release" /></a>
+    <a href="https://github.com/biTQ-m/awesome-antigravity-plugins"><img src="https://img.shields.io/badge/Awesome-Antigravity%20Plugins-6366f1?logo=google&logoColor=white" alt="Mentioned in Awesome Antigravity Plugins" /></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT License" /></a>
     <img src="https://img.shields.io/badge/node-%3E%3D18-brightgreen" alt="Node.js >= 18" />
     <img src="https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey" alt="Platforms" />
