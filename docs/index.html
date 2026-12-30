@@ -539,6 +539,17 @@
         font-size: 13px;
         color: var(--rose);
       }
+
+      .deprecation-banner {
+        margin: -18px 0 32px;
+        padding: 14px 18px;
+        border-radius: 12px;
+        border: 1px solid rgba(245, 158, 11, 0.4);
+        background: rgba(245, 158, 11, 0.1);
+        color: #fde68a;
+        font-size: 14px;
+        line-height: 1.55;
+      }
     </style>
   </head>
   <body>
@@ -559,6 +570,11 @@
           </a>
         </div>
       </header>
+
+      <div class="deprecation-banner" role="alert" data-i18n="deprecationBanner">
+        Deprecated: Google Antigravity now includes built-in notification sounds. We recommend switching to the native
+        sound and disabling or uninstalling task-chime to avoid duplicate chimes. This page stays online as a reference.
+      </div>
 
       <section class="hero">
         <div class="hero-pill" data-i18n="heroPill">0 Context Tokens • Pure Node.js ESM</div>
@@ -720,6 +736,8 @@
 
       const I18N = {
         en: {
+          deprecationBanner:
+            'Deprecated: Google Antigravity now includes built-in notification sounds. Please switch to the native sound and disable or uninstall task-chime to avoid duplicate chimes. This page stays online as a reference.',
           heroPill: '0 Context Tokens • Pure Node.js ESM',
           heroTitle: 'Know the instant Antigravity finishes or needs you.',
           heroDesc:
@@ -755,6 +773,8 @@
           },
         },
         zh: {
+          deprecationBanner:
+            '已弃用：Google Antigravity 官方现已内置任务提示音。建议切换为官方内置提示音并停用/卸载 task-chime 以避免重复响铃。本页面仅保留作为参考与试听。',
           heroPill: '0 上下文 Token • 纯 Node.js ESM',
           heroTitle: '不错过 Antigravity 每次完成、提问或报错的瞬间。',
           heroDesc:

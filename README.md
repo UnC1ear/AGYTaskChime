@@ -3,6 +3,7 @@
   <h1>AGYTaskChime</h1>
   <p>Zero-context-overhead, cross-platform notification chime and toast plugin for Google Antigravity (<code>task-chime</code>)</p>
   <p>
+    <img src="https://img.shields.io/badge/status-deprecated-orange" alt="Deprecated" />
     <a href="https://github.com/UnC1ear/AGYTaskChime/actions/workflows/ci.yml"><img src="https://github.com/UnC1ear/AGYTaskChime/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
     <a href="https://github.com/UnC1ear/AGYTaskChime/releases"><img src="https://img.shields.io/github/v/release/UnC1ear/AGYTaskChime" alt="Release" /></a>
     <a href="https://github.com/biTQ-m/awesome-antigravity-plugins"><img src="https://img.shields.io/badge/Awesome-Antigravity%20Plugins-6366f1?logo=google&logoColor=white" alt="Mentioned in Awesome Antigravity Plugins" /></a>
@@ -17,6 +18,18 @@
 </div>
 
 ---
+
+> [!WARNING]
+> **Deprecated:** Google Antigravity now includes built-in notification sounds, so **`AGYTaskChime` (`task-chime`) is deprecated and no longer actively maintained**.
+>
+> Please switch to Antigravity's built-in notification sound and disable or uninstall `task-chime` to avoid duplicate chimes.
+>
+> This repository remains available as a reference for building zero-context `hooks.json` Antigravity plugins — or if you specifically want custom local audio files, synthesized WAV themes, `minDurationSeconds` / `fullyIdle` filtering, or per-conversation muting.
+>
+> **How to disable or uninstall:**
+> - **UI:** Disable or uninstall `task-chime` in Antigravity **Customizations / Plugins**.
+> - **CLI:** Run `node tools/install.mjs --uninstall` (or delete `~/.gemini/config/plugins/task-chime`; on Windows: `%USERPROFILE%\.gemini\config\plugins\task-chime`).
+> - **Optional config cleanup:** Delete `~/.gemini/antigravity/plugin_data/task-chime` (on Windows: `%USERPROFILE%\.gemini\antigravity\plugin_data\task-chime`).
 
 When running long tasks or switching windows, it is easy to miss when an Antigravity conversation finishes, stops on an error, or pauses to ask a question.
 

@@ -3,6 +3,7 @@
   <h1>AGYTaskChime</h1>
   <p>面向 Google Antigravity 的零上下文占用、跨平台任务提示音与桌面通知插件（<code>task-chime</code>）</p>
   <p>
+    <img src="https://img.shields.io/badge/status-deprecated-orange" alt="Deprecated" />
     <a href="https://github.com/UnC1ear/AGYTaskChime/actions/workflows/ci.yml"><img src="https://github.com/UnC1ear/AGYTaskChime/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
     <a href="https://github.com/UnC1ear/AGYTaskChime/releases"><img src="https://img.shields.io/github/v/release/UnC1ear/AGYTaskChime" alt="Release" /></a>
     <a href="https://github.com/biTQ-m/awesome-antigravity-plugins"><img src="https://img.shields.io/badge/Awesome-Antigravity%20Plugins-6366f1?logo=google&logoColor=white" alt="Mentioned in Awesome Antigravity Plugins" /></a>
@@ -17,6 +18,18 @@
 </div>
 
 ---
+
+> [!WARNING]
+> **已弃用（Deprecated）：** Google Antigravity 官方现已内置任务提示音，因此 **`AGYTaskChime`（`task-chime`）已停止维护并标记为弃用**。
+>
+> 建议直接使用 Antigravity 官方内置提示音，并停用或卸载 `task-chime` 以避免重复响铃。
+>
+> 本仓库仍保留作为零上下文 `hooks.json` 插件实现参考——如果你明确需要自定义本地音频、内置合成主题、`minDurationSeconds` / `fullyIdle` 过滤或单对话静音，仍可按需使用。
+>
+> **停用 / 卸载方式：**
+> - **界面操作**：在 Antigravity 的 **Customizations / Plugins** 页面中停用或卸载 `task-chime`。
+> - **命令行卸载**：运行 `node tools/install.mjs --uninstall`（或直接删除 `~/.gemini/config/plugins/task-chime`；Windows 为 `%USERPROFILE%\.gemini\config\plugins\task-chime`）。
+> - **可选清理配置**：删除 `~/.gemini/antigravity/plugin_data/task-chime`（Windows 为 `%USERPROFILE%\.gemini\antigravity\plugin_data\task-chime`）。
 
 跑长任务或切到其他窗口处理事情时，很容易错过 Antigravity 对话何时完成、何时因报错中断，或者何时停下来向你提问。
 

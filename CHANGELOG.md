@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Deprecated
+- `AGYTaskChime` (`task-chime`) is deprecated because Google Antigravity now includes built-in notification sounds; `plugin.json` now ships with `"disabled": true`.
+
 ## [1.1.1] - 2026-12-11
 
 ### Fixed
